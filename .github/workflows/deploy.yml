@@ -19,12 +19,15 @@ concurrency:
   # a half-finished deployment is worse than a queued one, so let a run end
   cancel-in-progress: false
 
+# Two jobs, not one. Uploading and deploying in the same job put the artifact
+# lookup a second after the upload, and the Actions API is not always caught
+# up by then — the deploy step then reports no github-pages artifact exists
+# even though it does. A job boundary gives the upload time to register, and
+# it means a later "re-run failed jobs" repeats only the deploy against the
+# artifact already built.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -34,5 +37,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
