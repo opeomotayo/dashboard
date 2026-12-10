@@ -418,11 +418,11 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 }
 /* ── main dashboard ────────────────────────────────────────────────────
    The household year at a glance: headline tiles, a month calendar of
-   no-spend days, income / expenses / savings / loan by month, fixed
-   against variable, savings goals, loans, top categories, the 50/30/20
-   rule and what is left of each budget. Slicers for year, month and who
-   paid sit in a rail on the right. Series hues are the validated
-   categorical order, slots 1–4 for the four money flows. */
+   no-spend days, income / expenses / savings by month, fixed against
+   variable, savings goals, top categories, the 50/30/20 rule and what is
+   left of each budget. Slicers for year, month and who paid sit in a rail
+   on the right. Series hues are the validated categorical order, slots
+   1–3 for the three money flows. */
 :root{
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
   --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
@@ -522,8 +522,6 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 .dlist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dlist b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 
-/* loans */
-.dloan{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}
 .dfig{display:grid;gap:9px}
 .dfig .k{font-size:11.5px;color:var(--muted)}
 .dfig .v{font-family:var(--display);font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -575,7 +573,7 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 .dempty{font-size:12.5px;color:var(--muted);line-height:1.5}
 .dempty button{background:none;border:0;padding:0;color:var(--accent-ink);text-decoration:underline;cursor:pointer;font:inherit}
 
-/* income + loan pages */
+/* income page */
 .icard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:13px 16px;border-top:1px solid var(--line)}
 .icard:first-child{border-top:0}
 .icard .nm{font-weight:600;color:var(--ink);font-size:14.5px}
@@ -926,7 +924,29 @@ function migrate(){
     putRecord(c); renamed.push(c);
   });
   if(renamed.length){ if(idb) idbPutMany("records",renamed).catch(function(){}); renamed.forEach(pushOne); refreshView(); }
-  return migrateV1();
+  return migrateV1()+dropLoans();
+}
+/* Loans were taken out of this console. Their records are tombstoned the
+   same way a deleted loan always was, rather than merely hidden, so the
+   removal travels to the other devices instead of each one holding a copy
+   this version can no longer show. It runs once: after it, there is nothing
+   left to find. */
+function dropLoans(){
+  var gone=[];
+  records.forEach(function(r){
+    if(r.deleted || r.kind!=="loan") return;
+    gone.push({id:r.id,kind:"loan",deleted:true,updatedAt:nowIso()});
+  });
+  if(!gone.length) return 0;
+  gone.forEach(putRecord);
+  if(idb) idbPutMany("records",gone).catch(function(){});
+  gone.forEach(pushOne);
+  refreshView();
+  setTimeout(function(){
+    flashStatus("Removed "+gone.length+" loan record"+(gone.length===1?"":"s")+
+                " — loans are no longer part of this console.");
+  },1400);
+  return gone.length;
 }
 function migrateV1(){
   var cats=records.filter(function(r){ return r.kind==="cat" && !r.deleted; });
@@ -1077,7 +1097,7 @@ function setCloudSync(on){
 
 /* ====================== dashboard data ====================== */
 var SERIES=[{k:"income",label:"Income",c:"var(--s1)"},{k:"expense",label:"Expenses",c:"var(--s2)"},
-            {k:"saving",label:"Savings",c:"var(--s3)"},{k:"loan",label:"Loan payments",c:"var(--s4)"}];
+            {k:"saving",label:"Savings",c:"var(--s3)"}];
 var CAT_SLOTS=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)","var(--s8)"];
 function ymNow(){ var d=new Date(); return monthKey(d.getFullYear(),d.getMonth()); }
 function householdRec(){ return rows.find(function(r){ return r.kind==="household"; }); }
@@ -1090,7 +1110,6 @@ function sorted(kind){
     .sort(function(a,b){ return (a.order||0)-(b.order||0) || (a.name||"").localeCompare(b.name||""); });
 }
 function incomes(){ return sorted("income"); }
-function loans(){ return sorted("loan"); }
 function costOf(l){ return l.cost==="fixed"||l.cost==="variable"?l.cost:(groupOf(l)==="essential"?"fixed":"variable"); }
 
 /* income for a month: what was recorded as received, else the standing
@@ -1101,14 +1120,6 @@ function incomeIn(i,ym){
   if(ym<from || ym>ymNow() || (i.to && ym>i.to)) return 0;
   return num(i.amount);
 }
-/* a loan is paid every month from its start until it is cleared, unless a
-   month records something different */
-function loanPayIn(L,ym){
-  if(L.payments && typeof L.payments[ym]==="number") return L.payments[ym];
-  var from=L.from||(L.createdAt||"").slice(0,7)||ym;
-  if(ym<from || ym>ymNow() || num(L.remaining)<=0) return 0;
-  return num(L.monthly);
-}
 function savedIn(ym){
   return rows.filter(function(r){ return r.kind==="move" && moveMonth(r)===ym && num(r.amount)>0; })
     .reduce(function(s,m){ return s+num(m.amount); },0);
@@ -1117,8 +1128,7 @@ function monthFlows(ym){
   return {
     income: incomes().filter(forPerson).reduce(function(s,i){ return s+incomeIn(i,ym); },0),
     expense: lines().filter(forPerson).reduce(function(s,l){ return s+actualIn(l,ym); },0),
-    saving: savedIn(ym),
-    loan: loans().filter(forPerson).reduce(function(s,L){ return s+loanPayIn(L,ym); },0)
+    saving: savedIn(ym)
   };
 }
 /* the months the dashboard covers: one, or the whole year */
@@ -1128,17 +1138,10 @@ function dashMonths(){
 }
 function dashLabel(){ return view.dwhole ? "Jan–Dec "+view.year : MONTHS[view.month]+" "+view.year; }
 function sumFlows(){
-  var t={income:0,expense:0,saving:0,loan:0};
+  var t={income:0,expense:0,saving:0};
   dashMonths().forEach(function(ym){ var f=monthFlows(ym); for(var k in t) t[k]+=f[k]; });
   return t;
 }
-function debtFreeMonths(L){
-  var B=num(L.remaining), P=num(L.monthly), r=num(L.rate)/1200;
-  if(B<=0) return 0; if(P<=0) return Infinity;
-  if(r>0){ if(P<=r*B) return Infinity; return Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)); }
-  return Math.ceil(B/P);
-}
-function addMonths(n){ var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+n); return MON3[d.getMonth()]+" "+d.getFullYear(); }
 function daysRec(ym){ return rows.find(function(r){ return r.kind==="days" && r.ym===ym; }); }
 
 /* ====================== drawing helpers ====================== */
@@ -1199,14 +1202,11 @@ function renderDash(parent){
     tiles.appendChild(t);
   }
   var ps=pots(), prog=ps.length?ps.reduce(function(s,p){ var tg=num(p.target); return s+(tg>0?Math.min(1,balanceOf(p)/tg):0); },0)/ps.length:0;
-  var ls=loans().filter(forPerson), active=ls.filter(function(L){ return num(L.remaining)>0; });
-  var debt=active.reduce(function(s,L){ return s+num(L.remaining); },0);
   var saved=ps.reduce(function(s,p){ return s+balanceOf(p); },0);
   tile("📈","Total income",money(F.income),dashLabel());
   tile("📉","Total expenses",money(F.expense),dashLabel());
   tile("🎯","Avg. savings goal progress",Math.round(prog*100)+"%",ps.length+" goal"+(ps.length===1?"":"s"));
-  tile("🏦","Active loans",String(active.length),"Go to loans",function(){ view.page="loans"; render(); });
-  tile("💷","Net worth",money(saved-debt),"Savings minus debts");
+  tile("💷","Total saved",money(saved),"Across every pot");
   main.appendChild(tiles);
 
   main.appendChild(calendarCard());
@@ -1230,7 +1230,6 @@ function renderDash(parent){
   yp.appendChild(yd); main.appendChild(yp);
 
   main.appendChild(goalsCard());
-  main.appendChild(loanCard(ls,active,debt));
   main.appendChild(topCatsCard());
   main.appendChild(ruleCard(F));
   main.appendChild(availCard());
@@ -1291,17 +1290,16 @@ function calendarCard(){
 function devCard(){
   var c=card("span5",null,"Financial development "+view.year);
   var leg=el("div","dleg");
-  /* income, expenses and savings as grouped bars, loan payments as a line
-     over them — one £ scale for all four */
+  /* income, expenses and savings as grouped bars on one £ scale */
   var BARS=["income","expense","saving"];
-  SERIES.forEach(function(s){ var sp=el("span"); var i=el("i",BARS.indexOf(s.k)>=0?"sq":null); i.style.background=s.c; sp.appendChild(i); sp.appendChild(document.createTextNode(s.label)); leg.appendChild(sp); });
+  SERIES.forEach(function(s){ var sp=el("span"); var i=el("i","sq"); i.style.background=s.c; sp.appendChild(i); sp.appendChild(document.createTextNode(s.label)); leg.appendChild(sp); });
   c.appendChild(leg);
   var now=ymNow(), data=[];
   for(var m=0;m<12;m++){ var ym=monthKey(view.year,m); data.push(ym>now?null:monthFlows(ym)); }
   var W=520,H=200,L=48,Rr=8,T=10,B=24, max=0;
   data.forEach(function(f){ if(f) SERIES.forEach(function(s){ max=Math.max(max,f[s.k]); }); });
   var step=niceStep(max/4), top=Math.max(step*4,step*Math.ceil(max/step))||4;
-  var box=el("div","dchart"), svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Income, expenses, savings and loan payments by month in "+view.year});
+  var box=el("div","dchart"), svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Income, expenses and savings by month in "+view.year});
   var bw=(W-L-Rr)/12;
   function X(i){ return L+bw*(i+0.5); } function Y(v){ return T+(H-T-B)*(1-v/top); }
   for(var g=0;g<=4;g++){ var v=top/4*g, y=Y(v); svgEl("line",{x1:L,x2:W-Rr,y1:y,y2:y,class:"grid"},svg);
@@ -1315,12 +1313,6 @@ function devCard(){
       var x=X(i)-grp/2+j*(barW+2), y=Y(v), h=base-y, r=Math.min(3,h,barW/2);
       svgEl("path",{d:"M"+x+" "+base+" V"+(y+r)+" Q"+x+" "+y+" "+(x+r)+" "+y+" H"+(x+barW-r)+" Q"+(x+barW)+" "+y+" "+(x+barW)+" "+(y+r)+" V"+base+" Z",fill:s.c},svg);
     });
-  });
-  SERIES.filter(function(s){ return BARS.indexOf(s.k)<0; }).forEach(function(s){
-    var d="", started=false;
-    data.forEach(function(f,i){ if(!f) return; d+=(started?" L":"M")+X(i).toFixed(1)+" "+Y(f[s.k]).toFixed(1); started=true; });
-    if(d) svgEl("path",{d:d,fill:"none",stroke:s.c,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
-    data.forEach(function(f,i){ if(f) svgEl("circle",{cx:X(i),cy:Y(f[s.k]),r:3,fill:s.c,stroke:"var(--surface)","stroke-width":1.5},svg); });
   });
   var hit=svgEl("rect",{x:L,y:T,width:W-L-Rr,height:H-T-B,fill:"transparent"},svg);
   hit.addEventListener("mousemove",function(e){
@@ -1371,25 +1363,6 @@ function goalsCard(){
   if(ps.length>8) lst.appendChild(el("div","dhint","+"+(ps.length-8)+" more on the Pots page"));
   wrap.appendChild(lst); c.appendChild(wrap);
   goLink(c,"Go to pots","pots");
-  return c;
-}
-
-function loanCard(ls,active,debt){
-  var c=card("span3","🏦","Loan overview");
-  if(!ls.length){ emptyNote(c,"No loans recorded.","Add a loan",function(){ view.page="loans"; render(); openLoan(null); }); return c; }
-  var monthly=active.reduce(function(s,L){ return s+num(L.monthly); },0), orig=ls.reduce(function(s,L){ return s+Math.max(num(L.original),num(L.remaining)); },0);
-  var paid=Math.max(0,orig-debt), worst=active.reduce(function(m,L){ return Math.max(m,debtFreeMonths(L)); },0);
-  var g=el("div","dloan"), f=el("div","dfig");
-  function fig(k,v){ var d=el("div"); d.appendChild(el("div","k",k)); d.appendChild(el("div","v",v)); f.appendChild(d); }
-  fig("Total remaining debt",money(debt)); fig("Monthly payment",money(monthly));
-  fig("Debt-free on",!active.length?"Debt-free":worst===Infinity?"Payment too low":addMonths(worst));
-  g.appendChild(f);
-  var dd=el("div","ddon");
-  dd.appendChild(donut([{v:paid,c:"var(--s3)",label:"Paid off"},{v:debt,c:"var(--s2)",label:"Still owed"}],{c1:(orig?Math.round(paid/orig*100):0)+"%",c2:"paid off",label:"Share of borrowing paid off"}));
-  var sp=el("div","dsplit"); function k(c2,t){ var s=el("span"); var i=el("i"); i.style.background=c2; s.appendChild(i); s.appendChild(document.createTextNode(t)); return s; }
-  sp.appendChild(k("var(--s3)","Paid")); sp.appendChild(k("var(--s2)","Owed")); dd.appendChild(sp);
-  g.appendChild(dd); c.appendChild(g);
-  goLink(c,"Go to loans","loans");
   return c;
 }
 
@@ -1449,7 +1422,7 @@ function availCard(){
   return c;
 }
 
-/* ====================== income + loans pages ====================== */
+/* ====================== income page ====================== */
 function renderIncome(parent){
   var ym=monthKey(view.year,view.month), is=incomes();
   var panel=el("div","panel"), k=el("div","kpis");
@@ -1474,37 +1447,6 @@ function renderIncome(parent){
   });
   parent.appendChild(list);
 }
-function renderLoans(parent){
-  var ls=loans(), act=ls.filter(function(L){ return num(L.remaining)>0; });
-  var panel=el("div","panel"), k=el("div","kpis");
-  function kp(l,v,s){ var d=el("div","kpi"); d.appendChild(el("span","kl",l)); d.appendChild(el("span","kv",v)); if(s) d.appendChild(el("span","ks",s)); k.appendChild(d); }
-  kp("Total remaining debt",money(act.reduce(function(s,L){ return s+num(L.remaining); },0)),act.length+" active loan"+(act.length===1?"":"s"));
-  kp("Monthly payments",money(act.reduce(function(s,L){ return s+num(L.monthly); },0)));
-  panel.appendChild(k); parent.appendChild(panel);
-  var list=el("div","panel"); list.style.padding="0"; list.style.marginTop="16px";
-  if(!ls.length){ var e=el("div","icard"); emptyNote(e,"No loans recorded — mortgages, car finance, credit cards.","Add a loan",function(){ openLoan(null); }); list.appendChild(e); }
-  ls.forEach(function(L){
-    var r=el("div","icard"), a=el("div"), n=el("div","nm",L.name||"Loan"); n.appendChild(el("span","pchip",personOf(L))); a.appendChild(n);
-    var orig=Math.max(num(L.original),num(L.remaining)), pc=orig?(orig-num(L.remaining))/orig:0, m=debtFreeMonths(L);
-    a.appendChild(el("div","mt",money(num(L.remaining))+" left of "+money(orig)+" · "+money2(num(L.monthly))+"/month"+(num(L.rate)?" · "+num(L.rate)+"% APR":"")+
-      " · "+(num(L.remaining)<=0?"cleared":m===Infinity?"payment does not cover the interest":"debt-free "+addMonths(m))));
-    r.appendChild(a);
-    var rt=el("div","rt");
-    if(num(L.remaining)>0){
-      var pay=el("button","btn btn-sm","Paid "+money(num(L.monthly))+" this month"); pay.type="button";
-      pay.title="Takes this month's payment off the remaining balance";
-      pay.onclick=function(){ var c=clone(L), ym=ymNow(); c.payments=c.payments||{}; c.payments[ym]=(c.payments[ym]||0)+num(L.monthly);
-        c.remaining=Math.max(0,num(L.remaining)-num(L.monthly)); save(c); flashStatus("Recorded "+money2(num(L.monthly))+" against "+L.name+"."); };
-      rt.appendChild(pay);
-    }
-    var ed=el("button","btn btn-ghost btn-sm","Edit"); ed.onclick=function(){ openLoan(L); }; rt.appendChild(ed);
-    r.appendChild(rt);
-    var me=el("div","lmeter"), mi=el("i"); mi.style.width=(pc*100).toFixed(1)+"%"; me.appendChild(mi); r.appendChild(me);
-    list.appendChild(r);
-  });
-  parent.appendChild(list);
-}
-
 /* ====================== generic form ====================== */
 var fScrim=null;
 function openForm(title,fields,vals,onSave,onDelete){
@@ -1549,21 +1491,6 @@ function openIncome(i){
       r.name=v.name; r.person=v.person; r.amount=num(v.amount); r.from=v.from||ymNow(); r.note=v.note; save(r); },
     i?function(){ remove(i.id); }:null);
 }
-function openLoan(L){
-  openForm(L?"Edit loan":"New loan",[
-    {k:"name",label:"Loan",ph:"Car finance"},
-    {k:"person",label:"Whose loan",type:"select",options:peopleOptions()},
-    {k:"original",label:"Amount borrowed",type:"number",ph:"18000"},
-    {k:"remaining",label:"Balance remaining today",type:"number",ph:"12400"},
-    {k:"monthly",label:"Monthly payment",type:"number",ph:"350"},
-    {k:"rate",label:"Interest rate (APR %)",type:"number",ph:"6.9",hint:"Used to work out the debt-free date. Leave empty for 0%."},
-    {k:"from",label:"Payments started",type:"month"}],
-    L?{name:L.name,person:personOf(L),original:L.original,remaining:L.remaining,monthly:L.monthly,rate:L.rate||"",from:L.from||(L.createdAt||"").slice(0,7)}:{person:"Joint",from:ymNow()},
-    function(v){ if(!v.name) return false; var r=L?clone(L):{id:uid(),kind:"loan",createdAt:nowIso(),schema:SCHEMA,order:loans().length+1,payments:{}};
-      r.name=v.name; r.person=v.person; r.original=num(v.original); r.remaining=num(v.remaining); r.monthly=num(v.monthly); r.rate=num(v.rate); r.from=v.from||ymNow();
-      if(!r.original) r.original=r.remaining; save(r); },
-    L?function(){ remove(L.id); }:null);
-}
 function editHousehold(){
   openForm("Household",[{k:"members",label:"People",ph:"Ope, Justina",hint:"Separate names with commas. “Joint” is always available."}],
     {members:members().join(", ")},
@@ -1581,17 +1508,16 @@ function render(){
   if(view.page==="dash") renderDash(body);
   else if(view.page==="month") renderBudget(body);
   else if(view.page==="income") renderIncome(body);
-  else if(view.page==="loans") renderLoans(body);
   else if(view.page==="road") renderRoadmap(body);
   else renderPots(body);
   renderStorage();
-  $("#newBtn").textContent = {dash:"New expense",month:"New expense",income:"New income",loans:"New loan",
+  $("#newBtn").textContent = {dash:"New expense",month:"New expense",income:"New income",
    pots:"New pot",road:"New cost"}[view.page]||"New";
 }
 function renderPageNav(){
   var box=$("#pagenav"); box.textContent="";
   [["dash","Dashboard"],["month","Budget"],["income","Income"],["pots","Pots"],
-   ["loans","Loans"],["road","Roadmap"]].forEach(function(p){
+   ["road","Roadmap"]].forEach(function(p){
     var b=el("button",null,p[1]); b.type="button";
     b.setAttribute("aria-pressed",view.page===p[0]?"true":"false");
     b.onclick=function(){ view.page=p[0]; render(); };
@@ -1644,10 +1570,6 @@ function renderPeriodNav(){
   }
   if(view.page==="pots"){
     box.appendChild(el("span","navnote","Pots run across every month — the balance is everything paid in"));
-    return;
-  }
-  if(view.page==="loans"){
-    box.appendChild(el("span","navnote","Balances are as of today — record each month's payment to bring them down"));
     return;
   }
   /* Month, quarter and year are one period between them, so they are kept
@@ -2104,8 +2026,9 @@ function openEditPot(p){ editing=p.id; draft=clone(p);
 
 $("#newBtn").onclick=function(){
   if(view.page==="road"){ openBar(null); return; }
-  if(view.page==="pots") openNewPot(); else if(view.page==="income") openIncome(null);
-  else if(view.page==="loans") openLoan(null); else openNew();
+  if(view.page==="pots") openNewPot();
+  else if(view.page==="income") openIncome(null);
+  else openNew();
 };
 $("#mCancel").onclick=hideModal;
 $("#scrim").onclick=function(e){ if(e.target===$("#scrim")) hideModal(); };
