@@ -53,7 +53,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   --shadow-1:0 1px 1px rgba(11,16,32,.04), 0 2px 6px -2px rgba(11,16,32,.08);
   --shadow-2:0 2px 4px rgba(11,16,32,.05), 0 14px 28px -16px rgba(11,16,32,.22);
   --r-lg:16px; --r-md:11px; --r-sm:7px;
-  --rb1:#2370cc; --rb2:#c24a1d; --rb3:#10855c; --rbn:#5d6474;
+  --rb1:#2370cc; --rb2:#c24a1d; --rb3:#10855c; --rb4:#701fc7;
+  --rb5:#b50a9d; --rbn:#5d6474;
   --rb-on:#FFFFFF; --rmk:#c6315b;
 
   --display:"Bricolage Grotesque","Archivo","Helvetica Neue",Arial,sans-serif;
@@ -72,7 +73,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
     --stall:#DC4A72; --stall-ink:#F2819C; --stall-soft:#2E1620;
     --off:#5C6882;   --off-ink:#8E99B2;   --off-soft:#171E2D;
     --on-hold:#06231A;
-    --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rbn:#8b93a2;
+    --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rb4:#9b57fd;
+    --rb5:#e74bbe; --rbn:#8b93a2;
     --rb-on:#11141a; --rmk:#f0567f;
     --shadow-1:0 1px 1px rgba(0,0,0,.5), 0 2px 8px -2px rgba(0,0,0,.6);
     --shadow-2:0 2px 6px rgba(0,0,0,.5), 0 18px 34px -18px rgba(0,0,0,.9);
@@ -89,7 +91,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   --stall:#DC4A72; --stall-ink:#F2819C; --stall-soft:#2E1620;
   --off:#5C6882;   --off-ink:#8E99B2;   --off-soft:#171E2D;
     --on-hold:#06231A;
-  --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rbn:#8b93a2;
+  --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rb4:#9b57fd;
+    --rb5:#e74bbe; --rbn:#8b93a2;
   --rb-on:#11141a; --rmk:#f0567f;
   --shadow-1:0 1px 1px rgba(0,0,0,.5), 0 2px 8px -2px rgba(0,0,0,.6);
   --shadow-2:0 2px 6px rgba(0,0,0,.5), 0 18px 34px -18px rgba(0,0,0,.9);
@@ -511,6 +514,8 @@ body.dragging .goal{cursor:grabbing}
 .rmlane[data-h="b1"]{background:var(--rb1)}
 .rmlane[data-h="b2"]{background:var(--rb2)}
 .rmlane[data-h="b3"]{background:var(--rb3)}
+.rmlane[data-h="b4"]{background:var(--rb4)}
+.rmlane[data-h="b5"]{background:var(--rb5)}
 /* the label is taken out of flow so a long name can never stretch the lane;
    the row's height is set from the bars and the name together */
 .rmlane span{position:absolute;top:7px;right:0;bottom:7px;left:0;display:flex;
@@ -549,16 +554,20 @@ body.dragging .goal{cursor:grabbing}
 .rmitem[data-h="b1"]{background:var(--rb1)}
 .rmitem[data-h="b2"]{background:var(--rb2)}
 .rmitem[data-h="b3"]{background:var(--rb3)}
+.rmitem[data-h="b4"]{background:var(--rb4)}
+.rmitem[data-h="b5"]{background:var(--rb5)}
 .rmitem .t{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;
   white-space:nowrap}
 /* blocked keeps a red edge, the one state worth shouting. A done goal is
    hollowed out rather than faded: fading a fill works in one theme and
    muddies the label in the other, an outline reads as finished in both. */
 .rmitem.blocked{box-shadow:inset 4px 0 0 var(--stall),0 1px 2px rgba(11,16,32,.14)}
-.rmitem.done{background:transparent;color:var(--rbn);box-shadow:inset 0 0 0 1.5px currentColor}
-.rmitem.done[data-h="b1"]{background:transparent;color:var(--rb1)}
-.rmitem.done[data-h="b2"]{background:transparent;color:var(--rb2)}
-.rmitem.done[data-h="b3"]{background:transparent;color:var(--rb3)}
+.rmitem.done{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--rbn)}
+.rmitem.done[data-h="b1"]{background:transparent;box-shadow:inset 0 0 0 1.5px var(--rb1)}
+.rmitem.done[data-h="b2"]{background:transparent;box-shadow:inset 0 0 0 1.5px var(--rb2)}
+.rmitem.done[data-h="b3"]{background:transparent;box-shadow:inset 0 0 0 1.5px var(--rb3)}
+.rmitem.done[data-h="b4"]{background:transparent;box-shadow:inset 0 0 0 1.5px var(--rb4)}
+.rmitem.done[data-h="b5"]{background:transparent;box-shadow:inset 0 0 0 1.5px var(--rb5)}
 .rmitem.cutl{border-top-left-radius:0;border-bottom-left-radius:0}
 .rmitem.cutr{border-top-right-radius:0;border-bottom-right-radius:0}
 .rmitem:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -1632,8 +1641,9 @@ var MON3S=MONTHS.map(function(m){ return m.slice(0,3); });
    lanes match — only these clear the colour-blindness floors on the
    all-pairs test in both themes. Two states do get a mark of their own:
    done fades back, blocked keeps a red edge. */
-var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},
-           {id:"b3",label:"Green"},{id:"n",label:"Grey"}];
+var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},{id:"b3",label:"Green"},
+           {id:"b4",label:"Purple"},{id:"b5",label:"Magenta"},{id:"n",label:"Grey"}];
+var RCYCLE=5;   /* the chromatic hues, cycled so no two neighbouring lanes match */
 var RSPANS=[6,12,18,24,36];
 var RBARH=30, RBARGAP=6;
 var rmView={start:null, span:12};
@@ -1671,7 +1681,7 @@ function lanes(){
   order.forEach(function(c){
     if(!seen[c]) return;
     var r=laneRec(c);
-    out.push({cat:c, hue:(r&&r.hue)||RHUES[out.length%3].id});
+    out.push({cat:c, hue:(r&&r.hue)||RHUES[out.length%RCYCLE].id});
   });
   return out;
 }

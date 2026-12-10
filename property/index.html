@@ -313,9 +313,9 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
    the validated categorical order (slots 1, 2, 5); the cash-flow line is
    ink so it never competes with a series. */
 :root{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948}
-:root{--rb1:#2370cc;--rb2:#c24a1d;--rb3:#10855c;--rbn:#5d6474;--rb-on:#fff;--rmk:#c6315b}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rb1:#4493e6;--rb2:#e8693a;--rb3:#1ca875;--rbn:#8b93a2;--rb-on:#11141a;--rmk:#f0567f}}
-:root[data-theme="dark"]{--rb1:#4493e6;--rb2:#e8693a;--rb3:#1ca875;--rbn:#8b93a2;--rb-on:#11141a;--rmk:#f0567f}
+:root{--rb1:#2370cc;--rb2:#c24a1d;--rb3:#10855c;--rb4:#701fc7;--rb5:#b50a9d;--rbn:#5d6474;--rb-on:#fff;--rmk:#c6315b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rb1:#4493e6;--rb2:#e8693a;--rb3:#1ca875;--rb4:#9b57fd;--rb5:#e74bbe;--rbn:#8b93a2;--rb-on:#11141a;--rmk:#f0567f}}
+:root[data-theme="dark"]{--rb1:#4493e6;--rb2:#e8693a;--rb3:#1ca875;--rb4:#9b57fd;--rb5:#e74bbe;--rbn:#8b93a2;--rb-on:#11141a;--rmk:#f0567f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767}}
 :root[data-theme="dark"]{--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767}
 .shell,.topbar-in{max-width:1440px}
@@ -401,6 +401,8 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 .rmlane[data-h="b1"]{background:var(--rb1)}
 .rmlane[data-h="b2"]{background:var(--rb2)}
 .rmlane[data-h="b3"]{background:var(--rb3)}
+.rmlane[data-h="b4"]{background:var(--rb4)}
+.rmlane[data-h="b5"]{background:var(--rb5)}
 /* the label is taken out of flow so a long name can never stretch the lane;
    the row's height is set from the bars and the name together */
 .rmlane span{position:absolute;top:7px;right:0;bottom:7px;left:0;display:flex;
@@ -439,6 +441,8 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 .rmitem[data-h="b1"]{background:var(--rb1)}
 .rmitem[data-h="b2"]{background:var(--rb2)}
 .rmitem[data-h="b3"]{background:var(--rb3)}
+.rmitem[data-h="b4"]{background:var(--rb4)}
+.rmitem[data-h="b5"]{background:var(--rb5)}
 .rmitem .t{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;
   white-space:nowrap}
 .rmitem.cutl{border-top-left-radius:0;border-bottom-left-radius:0}
@@ -2739,8 +2743,9 @@ function wireDocModal(){
    roadmap puts any two bars side by side, and only these clear the
    colour-blindness floors on the all-pairs test in both themes. Every bar
    carries its title, so colour never has to carry the meaning alone. */
-var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},
-           {id:"b3",label:"Green"},{id:"n",label:"Grey"}];
+var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},{id:"b3",label:"Green"},
+           {id:"b4",label:"Purple"},{id:"b5",label:"Magenta"},{id:"n",label:"Grey"}];
+var RCYCLE=5;   /* the chromatic hues, cycled so no two neighbouring lanes match */
 var RSPANS=[6,12,18,24];
 var RBARH=30, RBARGAP=6;
 
@@ -3068,7 +3073,7 @@ function seedLanes(){
   var n=lanes().length, added=0;
   props().forEach(function(p){
     if(have[(p.name||"").toLowerCase()]) return;
-    save({id:uid(),kind:"lane",name:p.name,hue:RHUES[(n+added)%3].id,
+    save({id:uid(),kind:"lane",name:p.name,hue:RHUES[(n+added)%RCYCLE].id,
           order:n+added,createdAt:nowIso(),schema:SCHEMA});
     added++;
   });
@@ -3099,7 +3104,7 @@ function hueSwatches(host,get,set,withInherit){
 }
 
 function openLane(L){
-  laneDraft = L ? clone(L) : {id:uid(),kind:"lane",name:"",hue:RHUES[lanes().length%3].id,
+  laneDraft = L ? clone(L) : {id:uid(),kind:"lane",name:"",hue:RHUES[lanes().length%RCYCLE].id,
                               order:lanes().length,createdAt:nowIso(),schema:SCHEMA};
   if(!laneDraft.hue) laneDraft.hue="b1";
   $("#lTitle").textContent = L ? "Edit lane" : "New lane";
