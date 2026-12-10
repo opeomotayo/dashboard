@@ -523,6 +523,11 @@ body.dragging .goal{cursor:grabbing}
   transform:rotate(180deg);text-align:center;font-size:11.5px;font-weight:600;
   letter-spacing:.01em;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
 .rmlane:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+/* a lane tab is also the handle for moving the lane */
+.rmlane{cursor:grab;touch-action:none}
+.rmrow.lanedrag{position:relative;z-index:7;box-shadow:var(--shadow-2)}
+.rmrow.lanedrag .rmlane{cursor:grabbing}
+.rmrow.laneshift{transition:transform .14s ease}
 
 .rmtrack{position:relative;flex:1 1 auto;min-width:0;padding:8px 0 4px}
 .rmcols{position:absolute;inset:0;display:flex;pointer-events:none}
@@ -1677,12 +1682,16 @@ function lanes(){
   rdGoals().forEach(function(g){ if(rdDated(g)) seen[rdCat(g)]=1; });
   var order=CATEGORIES.concat(["Uncategorised"]);
   Object.keys(seen).forEach(function(c){ if(order.indexOf(c)<0) order.push(c); });
+  /* the life areas' own order to begin with; once a lane has been moved,
+     every lane carries an order of its own and that is what counts */
   var out=[];
-  order.forEach(function(c){
+  order.forEach(function(c,i){
     if(!seen[c]) return;
     var r=laneRec(c);
-    out.push({cat:c, hue:(r&&r.hue)||RHUES[out.length%RCYCLE].id});
+    out.push({cat:c, rec:r, ord:(r&&typeof r.order==="number")?r.order:1000+i});
   });
+  out.sort(function(a,b){ return a.ord-b.ord; });
+  out.forEach(function(L,i){ L.hue=(L.rec&&L.rec.hue)||RHUES[i%RCYCLE].id; });
   return out;
 }
 function barsIn(cat){
@@ -1758,9 +1767,9 @@ function writeRoad(r){
 function cycleLane(L){
   var i=RHUES.findIndex(function(h){ return h.id===L.hue; });
   var next=RHUES[(i<0?0:i+1)%RHUES.length].id;
-  var r=laneRec(L.cat);
-  writeRoad(r ? (function(){ var c=clone(r); c.hue=next; return c; })()
-              : {id:"rl"+uid(),kind:"rlane",cat:L.cat,hue:next,createdAt:nowIso()});
+  var ls=lanes();
+  ls.forEach(function(x){ if(x.cat===L.cat) x.hue=next; });
+  rmPersistLanes(ls);
 }
 
 /* ---- the page ---- */
@@ -1859,9 +1868,15 @@ function renderRoadmap(){
     tab.type="button";
     tab.dataset.h=L.hue;
     tab.appendChild(el("span",null,L.cat));
-    tab.title=L.cat+" — click to change this lane's colour";
-    tab.setAttribute("aria-label","Life area "+L.cat+". Changes this lane's colour.");
-    tab.onclick=function(){ cycleLane(L); };
+    tab.title=L.cat+" — click to change its colour, drag to move the lane";
+    tab.setAttribute("aria-label","Life area "+L.cat+
+      ". Changes its colour. Alt with the up or down arrow moves the lane.");
+    tab.onclick=function(){ if(!rmLMoved) cycleLane(L); };
+    (function(ix){
+      tab.addEventListener("pointerdown",function(ev){
+        rmLaneDown(ev,row,function(){ cycleLane(L); }); });
+      tab.addEventListener("keydown",function(ev){ rmLaneKey(ev,ix,ls.length); });
+    })(ls.indexOf(L));
     row.appendChild(tab);
 
     var track=el("div","rmtrack");
@@ -1927,6 +1942,7 @@ function renderRoadmap(){
     grid.appendChild(foot);
   }
 
+  rmKeepLaneFocus(grid);
   wrap.appendChild(grid);
   host.appendChild(wrap);
 
@@ -1962,6 +1978,102 @@ function rmUndated(host){
   });
   box.appendChild(chips);
   host.appendChild(box);
+}
+
+
+/* ---- a lane tab is a handle: drag it up or down to reorder the lanes ----
+   The tab takes the pointer for the drag, which cancels the click the browser
+   would otherwise synthesise, so a press that goes nowhere is handled as the
+   tap it was. Lanes are different heights, so the drop position comes from
+   where the dragged row's middle sits against the others' middles rather than
+   from a step size; the rows it passes slide by exactly the dragged row's
+   height, since that is the only row leaving the stack and rejoining it. */
+var rmLDrag=null, rmLMoved=false, rmFocusLane=null;
+function rmLaneDown(ev,row,tap){
+  if(rmLDrag || ev.button>0) return;
+  var list=Array.prototype.filter.call(row.parentNode.children,function(n){
+    return n.classList && n.classList.contains("rmrow"); });
+  ev.preventDefault(); ev.stopPropagation();
+  rmLDrag={row:row, list:list, from:list.indexOf(row), to:list.indexOf(row),
+           y0:ev.clientY, tap:tap||null,
+           boxes:list.map(function(n){ return n.getBoundingClientRect(); })};
+  rmLMoved=false;
+  try{ ev.target.setPointerCapture(ev.pointerId); }catch(e){}
+  window.addEventListener("pointermove",rmLaneMove);
+  window.addEventListener("pointerup",rmLaneUp);
+  window.addEventListener("pointercancel",rmLaneUp);
+}
+function rmLaneMove(ev){
+  if(!rmLDrag) return;
+  var d=rmLDrag, dy=ev.clientY-d.y0;
+  if(!rmLMoved && Math.abs(dy)<6) return;
+  if(!rmLMoved){ rmLMoved=true; d.row.classList.add("lanedrag"); }
+  d.row.style.transform="translateY("+dy+"px)";
+  var mid=d.boxes[d.from].top+d.boxes[d.from].height/2+dy, to=0;
+  d.boxes.forEach(function(b,i){
+    if(i!==d.from && b.top+b.height/2<mid) to++;
+  });
+  if(to!==d.to){ d.to=to; rmLaneShift(d); }
+}
+function rmLaneShift(d){
+  var h=d.boxes[d.from].height;
+  d.list.forEach(function(n,i){
+    if(i===d.from) return;
+    var s=0;
+    if(d.to>d.from && i>d.from && i<=d.to) s=-h;
+    else if(d.to<d.from && i>=d.to && i<d.from) s=h;
+    n.classList.add("laneshift");
+    n.style.transform = s ? "translateY("+s+"px)" : "";
+  });
+}
+function rmLaneUp(){
+  if(!rmLDrag) return;
+  var d=rmLDrag; rmLDrag=null;
+  window.removeEventListener("pointermove",rmLaneMove);
+  window.removeEventListener("pointerup",rmLaneUp);
+  window.removeEventListener("pointercancel",rmLaneUp);
+  d.list.forEach(function(n){
+    n.style.transform=""; n.classList.remove("laneshift","lanedrag"); });
+  if(!rmLMoved){ if(d.tap) d.tap(); return; }
+  rmLMoved=false;
+  if(d.to!==d.from) rmSaveLaneOrder(d.from,d.to);
+}
+/* the same move from the keyboard, for anyone not using a pointer */
+function rmLaneKey(ev,i,n){
+  if(!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if(ev.key==="ArrowUp" && i>0){ ev.preventDefault(); rmFocusLane=i-1; rmSaveLaneOrder(i,i-1); }
+  else if(ev.key==="ArrowDown" && i<n-1){ ev.preventDefault(); rmFocusLane=i+1; rmSaveLaneOrder(i,i+1); }
+}
+/* a reorder redraws the board, so the tab that moved takes focus again and
+   the next keypress carries on from where the last one left off */
+function rmKeepLaneFocus(grid){
+  if(rmFocusLane==null) return;
+  var tabs=grid.querySelectorAll(".rmlane"), t=tabs[rmFocusLane];
+  rmFocusLane=null;
+  if(t) setTimeout(function(){ try{ t.focus(); }catch(e){} },0);
+}
+
+/* Every lane is written, hue and all. A lane that has never been recoloured
+   takes its colour from where it sits, so writing the order alone would
+   repaint the board each time one moved. */
+function rmPersistLanes(ls){
+  var write=[];
+  ls.forEach(function(L,i){
+    var r=laneRec(L.cat);
+    var c=r?clone(r):{id:"rl"+uid(),kind:"rlane",cat:L.cat,createdAt:nowIso()};
+    c.hue=L.hue; c.order=i; c.deleted=false; c.updatedAt=nowIso();
+    putVision(c); write.push(c);
+  });
+  if(!write.length) return;
+  if(idb) idbPutMany("vision",write).catch(function(){});
+  write.forEach(pushVision);
+  renderRoadmap(); renderStorage();
+}
+function rmSaveLaneOrder(from,to){
+  var ls=lanes();
+  if(from<0||to<0||from>=ls.length||to>=ls.length) return;
+  ls.splice(to,0,ls.splice(from,1)[0]);
+  rmPersistLanes(ls);
 }
 
 /* one bar, clipped to the window with a flat edge where it runs past */
