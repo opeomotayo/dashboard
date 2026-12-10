@@ -53,6 +53,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   --shadow-1:0 1px 1px rgba(11,16,32,.04), 0 2px 6px -2px rgba(11,16,32,.08);
   --shadow-2:0 2px 4px rgba(11,16,32,.05), 0 14px 28px -16px rgba(11,16,32,.22);
   --r-lg:16px; --r-md:11px; --r-sm:7px;
+  --rb1:#2370cc; --rb2:#c24a1d; --rb3:#10855c; --rbn:#5d6474;
+  --rb-on:#FFFFFF; --rmk:#c6315b;
 
   --display:"Bricolage Grotesque","Archivo","Helvetica Neue",Arial,sans-serif;
   --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
@@ -70,6 +72,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
     --stall:#DC4A72; --stall-ink:#F2819C; --stall-soft:#2E1620;
     --off:#5C6882;   --off-ink:#8E99B2;   --off-soft:#171E2D;
     --on-hold:#06231A;
+    --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rbn:#8b93a2;
+    --rb-on:#11141a; --rmk:#f0567f;
     --shadow-1:0 1px 1px rgba(0,0,0,.5), 0 2px 8px -2px rgba(0,0,0,.6);
     --shadow-2:0 2px 6px rgba(0,0,0,.5), 0 18px 34px -18px rgba(0,0,0,.9);
   }
@@ -85,6 +89,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   --stall:#DC4A72; --stall-ink:#F2819C; --stall-soft:#2E1620;
   --off:#5C6882;   --off-ink:#8E99B2;   --off-soft:#171E2D;
     --on-hold:#06231A;
+  --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rbn:#8b93a2;
+  --rb-on:#11141a; --rmk:#f0567f;
   --shadow-1:0 1px 1px rgba(0,0,0,.5), 0 2px 8px -2px rgba(0,0,0,.6);
   --shadow-2:0 2px 6px rgba(0,0,0,.5), 0 18px 34px -18px rgba(0,0,0,.9);
 }
@@ -476,6 +482,107 @@ body.dragging .goal{cursor:grabbing}
 .stepnav:hover{background:var(--sunken);color:var(--ink)}
 .steplab{font-family:var(--display);font-size:14.5px;font-weight:600;letter-spacing:-.01em;
   padding:0 8px;min-width:88px;text-align:center}
+/* ---- roadmap ---- */
+.rmbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.rmbar .grow{flex:1 1 10px}
+.rmwrap{overflow-x:auto;border:1px solid var(--line-2);border-radius:var(--r-md);
+  background:var(--surface)}
+.rmgrid{min-width:820px;position:relative}
+
+/* header: months across, the year riding above the month that opens it */
+.rmhead{display:flex;position:sticky;top:0;z-index:4;background:var(--surface);
+  border-bottom:1px solid var(--line-2)}
+.rmside{flex:0 0 54px;width:54px;position:sticky;left:0;z-index:3;background:var(--surface)}
+.rmhead .rmside{z-index:5}
+.rmplot{flex:1 1 auto;position:relative;min-width:0}
+.rmcal{display:flex;align-items:flex-end}
+.rmcal div{padding:8px 2px 7px 9px;min-width:0;overflow:hidden;white-space:nowrap;
+  font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted)}
+.rmcal b{display:block;font-size:11.5px;letter-spacing:.03em;color:var(--ink);
+  font-weight:600;margin-bottom:3px}
+
+/* a lane: coloured tab down the side, bars in the track */
+.rmrow{display:flex;border-top:1px solid var(--line)}
+.rmrow:first-child{border-top:0}
+.rmlane{flex:0 0 54px;width:54px;position:sticky;left:0;z-index:3;display:block;
+  border:0;padding:0;font:inherit;cursor:pointer;background:var(--rbn);
+  color:var(--rb-on);overflow:hidden}
+.rmlane[data-h="b1"]{background:var(--rb1)}
+.rmlane[data-h="b2"]{background:var(--rb2)}
+.rmlane[data-h="b3"]{background:var(--rb3)}
+/* the label is taken out of flow so a long name can never stretch the lane;
+   the row's height is set from the bars and the name together */
+.rmlane span{position:absolute;top:7px;right:0;bottom:7px;left:0;display:flex;
+  align-items:center;justify-content:center;writing-mode:vertical-rl;
+  transform:rotate(180deg);text-align:center;font-size:11.5px;font-weight:600;
+  letter-spacing:.01em;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+.rmlane:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+
+.rmtrack{position:relative;flex:1 1 auto;min-width:0;padding:8px 0 4px}
+.rmcols{position:absolute;inset:0;display:flex;pointer-events:none}
+.rmcols i{border-left:1px dashed var(--line-2);min-width:0}
+.rmcols i:first-child{border-left:0}
+
+/* dated lines: markers solid in the marker colour, today dashed and quiet */
+.rmmark{position:absolute;top:0;bottom:0;width:2px;background:var(--rmk);opacity:.9;
+  z-index:3;pointer-events:none}
+.rmnow{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ink);opacity:.4;
+  z-index:3;pointer-events:none}
+.rmfoot{display:flex;border-top:1px solid var(--line-2);background:var(--surface)}
+.rmfoot .rmplot{height:30px}
+.rmfoot .rmmark,.rmfoot .rmnow{bottom:auto;height:9px}
+.rmflab{position:absolute;top:13px;transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--rmk);
+  background:transparent;border:0;padding:0 5px;cursor:pointer}
+.rmflab:hover{text-decoration:underline}
+.rmflab.now{color:var(--muted);cursor:default}
+.rmflab.now:hover{text-decoration:none}
+
+/* bars: one goal each, in its life area's colour */
+.rmitem{position:absolute;height:30px;border-radius:5px;display:flex;align-items:center;
+  justify-content:center;padding:0 10px;cursor:grab;border:0;font:inherit;overflow:hidden;
+  background:var(--rbn);color:var(--rb-on);touch-action:none;z-index:2;
+  box-shadow:0 1px 2px rgba(11,16,32,.14)}
+.rmitem:active{cursor:grabbing}
+.rmitem[data-h="b1"]{background:var(--rb1)}
+.rmitem[data-h="b2"]{background:var(--rb2)}
+.rmitem[data-h="b3"]{background:var(--rb3)}
+.rmitem .t{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+/* blocked keeps a red edge, the one state worth shouting. A done goal is
+   hollowed out rather than faded: fading a fill works in one theme and
+   muddies the label in the other, an outline reads as finished in both. */
+.rmitem.blocked{box-shadow:inset 4px 0 0 var(--stall),0 1px 2px rgba(11,16,32,.14)}
+.rmitem.done{background:transparent;color:var(--rbn);box-shadow:inset 0 0 0 1.5px currentColor}
+.rmitem.done[data-h="b1"]{background:transparent;color:var(--rb1)}
+.rmitem.done[data-h="b2"]{background:transparent;color:var(--rb2)}
+.rmitem.done[data-h="b3"]{background:transparent;color:var(--rb3)}
+.rmitem.cutl{border-top-left-radius:0;border-bottom-left-radius:0}
+.rmitem.cutr{border-top-right-radius:0;border-bottom-right-radius:0}
+.rmitem:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rmitem .gr{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize}
+.rmitem .gr.l{left:0}
+.rmitem .gr.r{right:0}
+.rmitem.drag{opacity:.92;box-shadow:var(--shadow-2);z-index:6}
+
+.rmempty{padding:30px 18px;text-align:center;color:var(--muted);font-size:13.5px}
+.rmempty p{margin:0 auto 14px;max-width:48ch}
+.rmkey{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:11px;
+  font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.rmkey i{width:16px;height:0;border-top:2px dashed currentColor;display:inline-block;
+  vertical-align:3px;margin-right:6px;opacity:.6}
+.rmkey i.sol{border-top:2px solid var(--rmk);opacity:1}
+
+/* goals with no target date: nothing is allowed to go missing silently */
+.rmundated{margin-top:18px;padding:14px 16px;border:1px dashed var(--line-2);
+  border-radius:var(--r-md);background:var(--sunken)}
+.rmundated h3{margin:0 0 4px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.rmundated p{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.rmchips{display:flex;gap:7px;flex-wrap:wrap}
+.rmchips button{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);
+  border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.rmchips button:hover{border-color:var(--accent);color:var(--accent-ink)}
 .navcount{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .navsel{display:inline-flex;align-items:center;gap:7px}
 .navsellab{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
@@ -853,6 +960,39 @@ button.gtr-c:hover{transform:scale(1.05)}
   </div>
   <div class="tlroad" id="tlRoad"></div>
 </div><!-- /pageTimeline -->
+
+<div id="pageRoad" hidden>
+  <div class="tlhero">
+    <div>
+      <h2>Goal roadmap</h2>
+      <p>Every goal with a target date, drawn across the months in its life area. Drag a bar to reschedule the goal; click one to open it.</p>
+    </div>
+  </div>
+  <div id="roadBody"></div>
+</div><!-- /pageRoad -->
+
+<div class="scrim" id="rkScrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rkTitle">
+    <div class="mhead"><h2 id="rkTitle">New marker</h2></div>
+    <div class="mbody">
+      <div class="field">
+        <label for="rkName">Label</label>
+        <input type="text" id="rkName" placeholder="Anniversary holiday">
+      </div>
+      <div class="field">
+        <label for="rkDate">Date</label>
+        <input type="date" id="rkDate">
+        <span class="hint">Drawn as a dated line through every lane, named along the foot.</span>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-danger" id="rkDelete" hidden>Remove</button>
+      <span style="flex:1 1 10px"></span>
+      <button class="btn" id="rkCancel">Cancel</button>
+      <button class="btn btn-primary" id="rkSave">Save</button>
+    </div>
+  </div>
+</div>
 
 
   <div class="statusline" id="statusline"></div>
@@ -1474,6 +1614,473 @@ function saveGoal(g){ g.deleted=false; return writeRecord(g); }
 function removeGoal(id){
   var ex=records.find(function(x){return x.id===id;});
   return writeRecord({id:id,deleted:true,sample:!!(ex&&ex.sample)});
+}
+
+var MON3S=MONTHS.map(function(m){ return m.slice(0,3); });
+
+/* ========================= roadmap =========================
+   A Confluence-style roadmap of the goals themselves. Lanes are the life
+   areas, down the side as coloured tabs; months run across the top; every
+   goal with a target date is a bar from its start date to that target.
+   Nothing is typed in twice — the bars ARE the goal records, so dragging
+   one reschedules the goal and clicking one opens the goal editor.
+
+   Colour here is decoration, not encoding: every lane is named on its tab
+   and every bar carries its own title, and no legend anywhere maps a hue
+   to a life area. Three hues and a grey, cycled so no two neighbouring
+   lanes match — only these clear the colour-blindness floors on the
+   all-pairs test in both themes. Two states do get a mark of their own:
+   done fades back, blocked keeps a red edge. */
+var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},
+           {id:"b3",label:"Green"},{id:"n",label:"Grey"}];
+var RSPANS=[6,12,18,24,36];
+var RBARH=30, RBARGAP=6;
+var rmView={start:null, span:12};
+
+/* ---- what goes on the road ---- */
+function rdGoals(){
+  return goals.filter(function(g){ return !g.deleted && !g.sample && isGoalRec(g); });
+}
+function isYmd(s){ return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+function rdDated(g){ return isYmd(g.targetDate); }
+function rdCat(g){ return g.category||"Uncategorised"; }
+function rdDone(g){ return g.status==="done"||g.status==="retired"||g.state==="done"; }
+
+/* a goal's run: its start date, or a month's run-up when there isn't a
+   usable one, so a dated goal is never dropped for want of a start */
+function rdStart(g){
+  var t=dParse(g.targetDate);
+  if(isYmd(g.startDate)){
+    var s=dParse(g.startDate);
+    if(s<=t) return s;
+  }
+  return dAddMonths(t,-1);
+}
+
+/* ---- lanes: the life areas that have something dated in them ---- */
+function laneRec(cat){
+  return vrecords.find(function(r){ return !r.deleted && r.kind==="rlane" && r.cat===cat; });
+}
+function lanes(){
+  var seen={};
+  rdGoals().forEach(function(g){ if(rdDated(g)) seen[rdCat(g)]=1; });
+  var order=CATEGORIES.concat(["Uncategorised"]);
+  Object.keys(seen).forEach(function(c){ if(order.indexOf(c)<0) order.push(c); });
+  var out=[];
+  order.forEach(function(c){
+    if(!seen[c]) return;
+    var r=laneRec(c);
+    out.push({cat:c, hue:(r&&r.hue)||RHUES[out.length%3].id});
+  });
+  return out;
+}
+function barsIn(cat){
+  return rdGoals().filter(function(g){ return rdDated(g) && rdCat(g)===cat; })
+    .sort(function(a,b){
+      return isoOf(rdStart(a)).localeCompare(isoOf(rdStart(b))) ||
+             (a.title||"").localeCompare(b.title||"");
+    });
+}
+function rmarks(){
+  return vrecords.filter(function(r){ return !r.deleted && r.kind==="rmark"; })
+    .sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); });
+}
+
+/* ---- dates ---- */
+function dParse(s){
+  if(!isYmd(s)) return null;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  return new Date(+m[1],+m[2]-1,+m[3]);
+}
+function dAddDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function dAddMonths(d,n){ var x=new Date(d.getTime()); x.setMonth(x.getMonth()+n); return x; }
+function dayDiff(a,b){ return Math.round((b-a)/86400000); }
+function isoOf(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+
+/* the window the chart covers: whole months, so the column edges land on
+   month boundaries and the header lines up with the grid */
+function rmWindow(){
+  var s=rmView.start ? dParse(rmView.start+"-01") : null;
+  if(!s){ var n=new Date(); s=new Date(n.getFullYear(), n.getMonth()-1, 1); }
+  var span=rmView.span||12;
+  return {start:s, end:dAddMonths(s,span), span:span, days:dayDiff(s,dAddMonths(s,span))};
+}
+function rmPct(w,d){ return dayDiff(w.start,d)/w.days*100; }
+
+/* where a goal sits in the window, or null if it falls outside it */
+function rmGeom(g,w){
+  var s=rdStart(g), e=dParse(g.targetDate);
+  if(!s||!e) return null;
+  if(e<w.start || s>=w.end) return null;
+  var l=rmPct(w,s), r=rmPct(w,dAddDays(e,1));
+  return {g:g, cutl:l<0, cutr:r>100, l:Math.max(0,l), r:Math.min(100,r)};
+}
+/* stack overlapping bars onto sub-rows, first fit by start date — the same
+   packing a Confluence roadmap uses, so a lane is as tall as it needs to be */
+function rmPack(bs,w){
+  var out=[], used=[];
+  bs.forEach(function(g){
+    var it=rmGeom(g,w); if(!it) return;
+    var i=0;
+    for(;i<used.length;i++){ if(it.l >= used[i]+0.9) break; }
+    used[i]=it.r; it.row=i; out.push(it);
+  });
+  return {items:out, depth:Math.max(1,used.length)};
+}
+
+/* ---- writes ---- */
+/* lane colours and markers ride the vision store, so they travel with the
+   same local database, account sync, Drive file, export and import */
+function writeRoad(r){
+  r.updatedAt=nowIso();
+  putVision(r); renderRoadmap(); renderStorage();
+  if(!idb){ setSaveState("error","No local database"); return Promise.resolve(); }
+  inflight++; setSaveState("saving");
+  return idbPut("vision",r).then(function(){
+    if(--inflight<=0){ inflight=0; setSaveState(); }
+    pushVision(r); afterWrite();
+  }).catch(function(e){
+    inflight=Math.max(0,inflight-1);
+    setSaveState("error","Local write failed · "+((e&&(e.name||e.message))||"error"));
+  });
+}
+function cycleLane(L){
+  var i=RHUES.findIndex(function(h){ return h.id===L.hue; });
+  var next=RHUES[(i<0?0:i+1)%RHUES.length].id;
+  var r=laneRec(L.cat);
+  writeRoad(r ? (function(){ var c=clone(r); c.hue=next; return c; })()
+              : {id:"rl"+uid(),kind:"rlane",cat:L.cat,hue:next,createdAt:nowIso()});
+}
+
+/* ---- the page ---- */
+function renderRoadmap(){
+  var host=$("#roadBody"); if(!host) return;
+  host.textContent="";
+  var w=rmWindow(), ls=lanes();
+
+  /* toolbar: the window, then what is on it */
+  var bar=el("div","rmbar");
+  var opts=[], base=new Date(new Date().getFullYear()-3,0,1);
+  for(var i=0;i<96;i++){
+    var d=dAddMonths(base,i);
+    opts.push({v:d.getFullYear()+"-"+pad(d.getMonth()+1), t:MON3S[d.getMonth()]+" "+d.getFullYear()});
+  }
+  var fw=el("label","navsel"); fw.appendChild(el("span","navsellab","From"));
+  var fs=document.createElement("select");
+  fs.className="yearsel"; fs.id="rmFrom"; fs.setAttribute("aria-label","First month on the roadmap");
+  opts.forEach(function(o){
+    var op=document.createElement("option"); op.value=o.v; op.textContent=o.t; fs.appendChild(op);
+  });
+  fs.value=w.start.getFullYear()+"-"+pad(w.start.getMonth()+1);
+  fs.onchange=function(){ rmView.start=this.value; renderRoadmap(); };
+  fw.appendChild(fs); bar.appendChild(fw);
+
+  var sw=el("label","navsel"); sw.appendChild(el("span","navsellab","For"));
+  var ss=document.createElement("select");
+  ss.className="yearsel"; ss.id="rmSpan"; ss.setAttribute("aria-label","How many months the roadmap covers");
+  RSPANS.forEach(function(n){
+    var op=document.createElement("option"); op.value=String(n); op.textContent=n+" months"; ss.appendChild(op);
+  });
+  ss.value=String(w.span);
+  ss.onchange=function(){ rmView.span=parseInt(this.value,10); renderRoadmap(); };
+  sw.appendChild(ss); bar.appendChild(sw);
+
+  var tb=el("button","btn btn-sm","Around today");
+  tb.onclick=function(){ rmView.start=null; renderRoadmap(); };
+  bar.appendChild(tb);
+  bar.appendChild(el("span","grow"));
+  var nd=rdGoals().filter(rdDated).length;
+  bar.appendChild(el("span","navcount",nd+" dated goal"+(nd===1?"":"s")+" · "+
+                                      ls.length+" life area"+(ls.length===1?"":"s")));
+  var am=el("button","btn btn-sm","Add marker");
+  am.onclick=function(){ openMark(null); };
+  bar.appendChild(am);
+  host.appendChild(bar);
+
+  if(!ls.length){
+    var e0=el("div","rmempty");
+    e0.appendChild(el("p",null,"Nothing to draw yet. Every goal that carries a target date appears here as a bar, in the lane for its life area — give a goal a target date and it lands on the road."));
+    var b0=el("button","btn btn-primary","New goal");
+    b0.onclick=function(){ openNewGoal(); };
+    e0.appendChild(b0);
+    host.appendChild(e0);
+    rmUndated(host);
+    return;
+  }
+
+  var wrap=el("div","rmwrap"), grid=el("div","rmgrid");
+
+  /* months, each column weighted by its own length */
+  var months=[], cur=new Date(w.start.getTime());
+  for(var k=0;k<w.span;k++){
+    var nx=dAddMonths(cur,1);
+    months.push({d:new Date(cur.getTime()), days:dayDiff(cur,nx)});
+    cur=nx;
+  }
+
+  var head=el("div","rmhead");
+  head.appendChild(el("div","rmside"));
+  var hplot=el("div","rmplot"), cal=el("div","rmcal"), lastY=null;
+  months.forEach(function(m){
+    var c=el("div");
+    c.style.flex="0 0 "+(m.days/w.days*100)+"%";
+    if(m.d.getFullYear()!==lastY){
+      lastY=m.d.getFullYear();
+      c.appendChild(el("b",null,String(lastY)));
+    }
+    c.appendChild(document.createTextNode(MON3S[m.d.getMonth()]));
+    cal.appendChild(c);
+  });
+  hplot.appendChild(cal);
+  head.appendChild(hplot);
+  grid.appendChild(head);
+
+  var mks=rmarks().filter(function(r){
+    var d=dParse(r.date); return d && d>=w.start && d<w.end;
+  });
+  var today=new Date(); today.setHours(0,0,0,0);
+  var showNow=today>=w.start && today<w.end;
+
+  /* ---- a row per life area ---- */
+  ls.forEach(function(L){
+    var row=el("div","rmrow");
+    var tab=el("button","rmlane");
+    tab.type="button";
+    tab.dataset.h=L.hue;
+    tab.appendChild(el("span",null,L.cat));
+    tab.title=L.cat+" — click to change this lane's colour";
+    tab.setAttribute("aria-label","Life area "+L.cat+". Changes this lane's colour.");
+    tab.onclick=function(){ cycleLane(L); };
+    row.appendChild(tab);
+
+    var track=el("div","rmtrack");
+    var cols=el("div","rmcols");
+    months.forEach(function(m){
+      var c=el("i");
+      c.style.flex="0 0 "+(m.days/w.days*100)+"%";
+      cols.appendChild(c);
+    });
+    track.appendChild(cols);
+
+    mks.forEach(function(r){
+      var mk=el("div","rmmark");
+      mk.style.left="calc("+rmPct(w,dParse(r.date))+"% - 1px)";
+      track.appendChild(mk);
+    });
+    if(showNow){
+      var nw=el("div","rmnow");
+      nw.style.left="calc("+rmPct(w,today)+"% - 1px)";
+      track.appendChild(nw);
+    }
+
+    /* tall enough for the bars, and for the name down the tab. A life area
+       is usually one word, and a single word has nowhere to wrap, so the
+       lane is sized for the whole name in one column — capped, past which
+       an unusually long one wraps instead of running the lane off the page. */
+    var packed=rmPack(barsIn(L.cat),w);
+    var nameH=Math.min(132,Math.round(L.cat.length*6.7)+16);
+    track.style.height=Math.max(packed.depth*RBARH+(packed.depth-1)*RBARGAP+12,
+                                Math.max(44,nameH))+"px";
+    packed.items.forEach(function(it){ track.appendChild(rmItem(it,L,w)); });
+    row.appendChild(track);
+    grid.appendChild(row);
+  });
+
+  /* ---- marker names along the foot, under their lines ---- */
+  if(mks.length || showNow){
+    var foot=el("div","rmfoot");
+    foot.appendChild(el("div","rmside"));
+    var fplot=el("div","rmplot");
+    mks.forEach(function(r){
+      var fm=el("div","rmmark");
+      fm.style.left="calc("+rmPct(w,dParse(r.date))+"% - 1px)";
+      fplot.appendChild(fm);
+    });
+    if(showNow){
+      var fnl=el("div","rmnow");
+      fnl.style.left="calc("+rmPct(w,today)+"% - 1px)";
+      fplot.appendChild(fnl);
+      var fn=el("span","rmflab now","Today");
+      fn.style.left=rmPct(w,today)+"%";
+      fplot.appendChild(fn);
+    }
+    mks.forEach(function(r){
+      var f=el("button","rmflab",r.label||"Marker");
+      f.type="button";
+      f.style.left=rmPct(w,dParse(r.date))+"%";
+      f.title=(r.label||"Marker")+" — "+r.date;
+      f.onclick=function(){ openMark(r); };
+      fplot.appendChild(f);
+    });
+    foot.appendChild(fplot);
+    grid.appendChild(foot);
+  }
+
+  wrap.appendChild(grid);
+  host.appendChild(wrap);
+
+  var key=el("div","rmkey");
+  if(mks.length){
+    var k1=el("span"); k1.appendChild(el("i","sol"));
+    k1.appendChild(document.createTextNode("marker")); key.appendChild(k1);
+  }
+  if(showNow){
+    var k2=el("span"); k2.appendChild(el("i"));
+    k2.appendChild(document.createTextNode("today")); key.appendChild(k2);
+  }
+  key.appendChild(el("span",null,"Drag a bar along to move the goal's dates, or pull either end to change one of them. Click a bar to open the goal."));
+  host.appendChild(key);
+
+  rmUndated(host);
+}
+
+/* every goal without a target date, so none goes missing from the plan */
+function rmUndated(host){
+  var un=rdGoals().filter(function(g){ return !rdDated(g) && !rdDone(g); });
+  if(!un.length) return;
+  var box=el("div","rmundated");
+  box.appendChild(el("h3",null,un.length+" goal"+(un.length===1?"":"s")+" with no target date"));
+  box.appendChild(el("p",null,"These are not on the road — a bar needs a date to sit on. Open one to give it a target."));
+  var chips=el("div","rmchips");
+  un.forEach(function(g){
+    var c=el("button",null,g.title||"Untitled goal");
+    c.type="button";
+    c.title=(g.category||"No life area")+" — opens the goal";
+    c.onclick=function(){ openEdit(g); };
+    chips.appendChild(c);
+  });
+  box.appendChild(chips);
+  host.appendChild(box);
+}
+
+/* one bar, clipped to the window with a flat edge where it runs past */
+function rmItem(it,L,w){
+  var g=it.g;
+  var cls="rmitem"+(it.cutl?" cutl":"")+(it.cutr?" cutr":"")+
+          (rdDone(g)?" done":"")+(g.state==="blocked"?" blocked":"");
+  var b=el("button",cls);
+  b.type="button";
+  b.dataset.h=L.hue;
+  b.dataset.id=g.id;
+  b.style.left=it.l+"%";
+  b.style.width=Math.max(0.6,it.r-it.l)+"%";
+  b.style.top=(6+it.row*(RBARH+RBARGAP))+"px";
+  b.appendChild(el("span","t",g.title||"Untitled goal"));
+  var s=isoOf(rdStart(g));
+  var state=rdDone(g)?"done":(STATE_LABEL[g.state]||"Not started");
+  b.title=(g.title||"Untitled goal")+" — "+s+" to "+g.targetDate+" · "+state;
+  b.setAttribute("aria-label",(g.title||"Untitled goal")+", "+s+" to "+g.targetDate+
+                              ", "+state+". Opens the goal.");
+  var gl=el("span","gr l"), gr=el("span","gr r");
+  b.appendChild(gl); b.appendChild(gr);
+  /* the pointerdown handler calls preventDefault to own the drag, and that
+     suppresses the click the browser would otherwise synthesise — so a tap
+     is recognised when the drag ends having gone nowhere. The click handler
+     stays for the keyboard, where no pointer event is involved. */
+  b.onclick=function(){ if(!rmDragMoved) openEdit(g); };
+  gl.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"l"); });
+  gr.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"r"); });
+  b.addEventListener("pointerdown",function(ev){
+    if(ev.target===gl||ev.target===gr) return;
+    rmStartDrag(ev,g,b,w,"move",function(){ openEdit(g); });
+  });
+  return b;
+}
+
+/* ---- dragging: move the whole run, or either end ---- */
+var rmDrag=null, rmDragMoved=false;
+function rmStartDrag(ev,g,node,w,mode,tap){
+  if(rmDrag || ev.button>0) return;
+  ev.preventDefault(); ev.stopPropagation();
+  rmDrag={g:g, node:node, w:w, mode:mode, days:0, tap:tap||null,
+          box:node.parentNode.getBoundingClientRect(),
+          x0:ev.clientX, s0:rdStart(g), e0:dParse(g.targetDate),
+          l0:parseFloat(node.style.left), w0:parseFloat(node.style.width)};
+  rmDragMoved=false;
+  node.classList.add("drag");
+  try{ ev.target.setPointerCapture(ev.pointerId); }catch(err){}
+  window.addEventListener("pointermove",rmOnDrag);
+  window.addEventListener("pointerup",rmEndDrag);
+  window.addEventListener("pointercancel",rmEndDrag);
+}
+function rmOnDrag(ev){
+  if(!rmDrag) return;
+  var d=rmDrag, dx=ev.clientX-d.x0;
+  if(!rmDragMoved && Math.abs(dx)<4) return;
+  rmDragMoved=true;
+  /* a day is the unit: work in days, not pixels, so the drop is exact */
+  var days=Math.round(dx/(d.box.width/d.w.days));
+  if(d.mode==="move"){
+    d.node.style.left=(d.l0+days/d.w.days*100)+"%";
+  } else if(d.mode==="l"){
+    var nw=d.w0-days/d.w.days*100;
+    if(nw<0.4) return;
+    d.node.style.left=(d.l0+days/d.w.days*100)+"%"; d.node.style.width=nw+"%";
+  } else {
+    var nw2=d.w0+days/d.w.days*100;
+    if(nw2<0.4) return;
+    d.node.style.width=nw2+"%";
+  }
+  d.days=days;
+}
+function rmEndDrag(){
+  if(!rmDrag) return;
+  var d=rmDrag; rmDrag=null;
+  window.removeEventListener("pointermove",rmOnDrag);
+  window.removeEventListener("pointerup",rmEndDrag);
+  window.removeEventListener("pointercancel",rmEndDrag);
+  d.node.classList.remove("drag");
+  if(!rmDragMoved || !d.days){
+    if(!rmDragMoved && d.tap){ d.tap(); return; }
+    renderRoadmap(); return;
+  }
+  var g=goals.find(function(x){ return x.id===d.g.id; });
+  if(!g){ renderRoadmap(); return; }
+  var c=clone(g);
+  if(d.mode==="move"){
+    c.startDate=isoOf(dAddDays(d.s0,d.days));
+    c.targetDate=isoOf(dAddDays(d.e0,d.days));
+  } else if(d.mode==="l"){
+    var ns=dAddDays(d.s0,d.days);
+    c.startDate=isoOf(ns>d.e0 ? d.e0 : ns);
+  } else {
+    var ne=dAddDays(d.e0,d.days);
+    c.targetDate=isoOf(ne<d.s0 ? d.s0 : ne);
+  }
+  saveGoal(c);
+  /* a click fires after the pointer is released; swallow that one */
+  setTimeout(function(){ rmDragMoved=false; },0);
+}
+
+/* ---- markers ---- */
+var markDraft=null;
+function openMark(r){
+  markDraft = r ? clone(r) : {id:"rm"+uid(),kind:"rmark",label:"",
+                              date:ymd(new Date()),createdAt:nowIso()};
+  $("#rkTitle").textContent = r ? "Edit marker" : "New marker";
+  $("#rkName").value=markDraft.label||"";
+  $("#rkDate").value=markDraft.date||"";
+  $("#rkDelete").hidden = !r;
+  $("#rkScrim").hidden=false;
+  setTimeout(function(){ $("#rkName").focus(); },20);
+}
+function wireRoadmap(){
+  $("#rkCancel").onclick=function(){ $("#rkScrim").hidden=true; };
+  $("#rkScrim").onclick=function(e){ if(e.target===this) this.hidden=true; };
+  $("#rkSave").onclick=function(){
+    if(!markDraft) return;
+    markDraft.label=$("#rkName").value.trim();
+    markDraft.date=$("#rkDate").value;
+    if(!isYmd(markDraft.date)){ $("#rkDate").focus(); return; }
+    markDraft.deleted=false;
+    writeRoad(markDraft); $("#rkScrim").hidden=true;
+  };
+  $("#rkDelete").onclick=function(){
+    if(!markDraft) return;
+    if(!window.confirm("Remove the marker “"+(markDraft.label||"this marker")+"”?")) return;
+    var c=clone(markDraft); c.deleted=true;
+    writeRoad(c); $("#rkScrim").hidden=true;
+  };
 }
 
 /* --- mirror to the artifact store ------------------------------------ */
@@ -2769,6 +3376,7 @@ function flashStatus(m){
 function render(){
   renderPageNav();
   if(page==="goals"){ renderHorizons(); renderPeriodNav(); renderReadouts(); renderFilters(); renderList(); gtlAfterRender(); }
+  else if(page==="road") renderRoadmap();
   else if(page==="timeline") renderTimeline();
   else renderVision();
   renderStatus(); renderStorage();
@@ -2779,7 +3387,7 @@ function render(){
 function renderPageNav(){
   var nav=$("#pagenav"); if(!nav) return;
   nav.textContent="";
-  [["goals","Goals"],["timeline","Timeline Vision Board"]]   /* the vision board tab is retired; its cards stay in the database */.forEach(function(p){
+  [["goals","Goals"],["road","Roadmap"],["timeline","Timeline Vision Board"]]   /* the vision board tab is retired; its cards stay in the database */.forEach(function(p){
     var b=el("button",null,p[1]); b.type="button";
     b.setAttribute("aria-pressed",page===p[0]?"true":"false");
     b.onclick=function(){ setPage(p[0]); };
@@ -2791,6 +3399,7 @@ function setPage(p){
   $("#pageGoals").hidden=(p!=="goals");
   $("#pageVision").hidden=(p!=="vision");
   $("#pageTimeline").hidden=(p!=="timeline");
+  $("#pageRoad").hidden=(p!=="road");
   $("#newBtn").textContent=(p==="vision")?"Add to board":(p==="timeline")?"Add milestone":"New goal";
   render();
 }
@@ -3728,11 +4337,13 @@ function hideModal(){ aiReset(); $("#scrim").hidden=true; }
 
 $("#newBtn").onclick=function(){ if(page==="vision") $("#vFile").click(); else if(page==="timeline") addMilestone(); else openNew(); };
 $("#tlAdd").onclick=addMilestone;
+wireRoadmap();
 $("#mCancel").onclick=hideModal;
 $("#scrim").onclick=function(e){ if(e.target===$("#scrim")) hideModal(); };
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape") return;
-  if(!$("#vScrim").hidden) hideVisionModal();
+  if(!$("#rkScrim").hidden) $("#rkScrim").hidden=true;
+  else if(!$("#vScrim").hidden) hideVisionModal();
   else if(!$("#scrim").hidden) hideModal();
 });
 $("#mDelete").onclick=function(){ if(editing){ removeGoal(editing); hideModal(); } };
