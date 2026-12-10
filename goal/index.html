@@ -540,8 +540,9 @@ body.dragging .goal{cursor:grabbing}
 .rmflab.now:hover{text-decoration:none}
 
 /* bars: one goal each, in its life area's colour */
-.rmitem{position:absolute;height:30px;border-radius:5px;display:flex;align-items:center;
-  justify-content:center;padding:0 10px;cursor:grab;border:0;font:inherit;overflow:hidden;
+.rmitem{position:absolute;height:30px;min-width:18px;border-radius:5px;display:flex;
+  align-items:center;justify-content:center;padding:0 10px;cursor:grab;border:0;
+  font:inherit;overflow:hidden;
   background:var(--rbn);color:var(--rb-on);touch-action:none;z-index:2;
   box-shadow:0 1px 2px rgba(11,16,32,.14)}
 .rmitem:active{cursor:grabbing}
@@ -561,7 +562,7 @@ body.dragging .goal{cursor:grabbing}
 .rmitem.cutl{border-top-left-radius:0;border-bottom-left-radius:0}
 .rmitem.cutr{border-top-right-radius:0;border-bottom-right-radius:0}
 .rmitem:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.rmitem .gr{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize}
+.rmitem .gr{position:absolute;top:0;bottom:0;width:min(10px,25%);cursor:ew-resize}
 .rmitem .gr.l{left:0}
 .rmitem .gr.r{right:0}
 .rmitem.drag{opacity:.92;box-shadow:var(--shadow-2);z-index:6}
@@ -1971,6 +1972,7 @@ function rmItem(it,L,w){
   b.title=(g.title||"Untitled goal")+" — "+s+" to "+g.targetDate+" · "+state;
   b.setAttribute("aria-label",(g.title||"Untitled goal")+", "+s+" to "+g.targetDate+
                               ", "+state+". Opens the goal.");
+  var OPEN=function(){ openEdit(g); };
   var gl=el("span","gr l"), gr=el("span","gr r");
   b.appendChild(gl); b.appendChild(gr);
   /* the pointerdown handler calls preventDefault to own the drag, and that
@@ -1978,11 +1980,11 @@ function rmItem(it,L,w){
      is recognised when the drag ends having gone nowhere. The click handler
      stays for the keyboard, where no pointer event is involved. */
   b.onclick=function(){ if(!rmDragMoved) openEdit(g); };
-  gl.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"l"); });
-  gr.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"r"); });
+  gl.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"l",OPEN); });
+  gr.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,g,b,w,"r",OPEN); });
   b.addEventListener("pointerdown",function(ev){
     if(ev.target===gl||ev.target===gr) return;
-    rmStartDrag(ev,g,b,w,"move",function(){ openEdit(g); });
+    rmStartDrag(ev,g,b,w,"move",OPEN);
   });
   return b;
 }
@@ -2006,7 +2008,7 @@ function rmStartDrag(ev,g,node,w,mode,tap){
 function rmOnDrag(ev){
   if(!rmDrag) return;
   var d=rmDrag, dx=ev.clientX-d.x0;
-  if(!rmDragMoved && Math.abs(dx)<4) return;
+  if(!rmDragMoved && Math.abs(dx)<6) return;
   rmDragMoved=true;
   /* a day is the unit: work in days, not pixels, so the drop is exact */
   var days=Math.round(dx/(d.box.width/d.w.days));
