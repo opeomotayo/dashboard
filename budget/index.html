@@ -57,6 +57,9 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   --shadow-2:0 2px 4px rgba(11,16,32,.05), 0 14px 28px -16px rgba(11,16,32,.22);
   --r-lg:16px; --r-md:11px; --r-sm:7px;
 
+  --rb1:#2370cc; --rb2:#c24a1d; --rb3:#10855c; --rb4:#701fc7;
+  --rb5:#b50a9d; --rbn:#5d6474; --rb-on:#FFFFFF; --rmk:#c6315b;
+
   --display:"Bricolage Grotesque","Archivo","Helvetica Neue",Arial,sans-serif;
   --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -65,6 +68,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --paper:#080B14; --surface:#121826; --sunken:#0D1220; --raised:#192030;
+    --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rb4:#9b57fd;
+    --rb5:#e74bbe; --rbn:#8b93a2; --rb-on:#11141a; --rmk:#f0567f;
     --ink:#E9EDF7; --ink-2:#C3CBDD; --muted:#8E99B2; --faint:#68738C;
     --line:#212A3D; --line-2:#2E3850;
     --accent:#6478DE; --accent-ink:#9AA8F6; --accent-soft:#1A2142; --on-accent:#070A14;
@@ -82,6 +87,8 @@ try{var _t=localStorage.getItem("dashboard-theme");if(_t==="light"||_t==="dark")
 :root[data-theme="dark"]{
   color-scheme:dark;
   --paper:#080B14; --surface:#121826; --sunken:#0D1220; --raised:#192030;
+  --rb1:#4493e6; --rb2:#e8693a; --rb3:#1ca875; --rb4:#9b57fd;
+  --rb5:#e74bbe; --rbn:#8b93a2; --rb-on:#11141a; --rmk:#f0567f;
   --ink:#E9EDF7; --ink-2:#C3CBDD; --muted:#8E99B2; --faint:#68738C;
   --line:#212A3D; --line-2:#2E3850;
   --accent:#6478DE; --accent-ink:#9AA8F6; --accent-soft:#1A2142; --on-accent:#070A14;
@@ -154,6 +161,107 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* ── period controls ───────────────────────────────────────────────── */
 .periodnav{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:22px}
+/* ---- roadmap ---- */
+.rmbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.rmbar .grow{flex:1 1 10px}
+.rmwrap{overflow-x:auto;border:1px solid var(--line-2);border-radius:var(--r-md);
+  background:var(--surface)}
+.rmgrid{min-width:820px;position:relative}
+
+/* header: months across, the year riding above the month that opens it */
+.rmhead{display:flex;position:sticky;top:0;z-index:4;background:var(--surface);
+  border-bottom:1px solid var(--line-2)}
+.rmside{flex:0 0 54px;width:54px;position:sticky;left:0;z-index:3;background:var(--surface)}
+.rmhead .rmside{z-index:5}
+.rmplot{flex:1 1 auto;position:relative;min-width:0}
+.rmcal{display:flex;align-items:flex-end}
+.rmcal div{padding:8px 2px 7px 9px;min-width:0;overflow:hidden;white-space:nowrap;
+  font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted)}
+.rmcal b{display:block;font-size:11.5px;letter-spacing:.03em;color:var(--ink);
+  font-weight:600;margin-bottom:3px}
+
+/* a lane: coloured tab down the side, bars in the track */
+.rmrow{display:flex;border-top:1px solid var(--line)}
+.rmrow:first-child{border-top:0}
+.rmlane{flex:0 0 54px;width:54px;position:sticky;left:0;z-index:3;display:block;
+  border:0;padding:0;font:inherit;cursor:pointer;background:var(--rbn);
+  color:var(--rb-on);overflow:hidden}
+.rmlane[data-h="b1"]{background:var(--rb1)}
+.rmlane[data-h="b2"]{background:var(--rb2)}
+.rmlane[data-h="b3"]{background:var(--rb3)}
+.rmlane[data-h="b4"]{background:var(--rb4)}
+.rmlane[data-h="b5"]{background:var(--rb5)}
+/* the label is taken out of flow so a long name can never stretch the lane;
+   the row's height is set from the bars and the name together */
+.rmlane span{position:absolute;top:7px;right:0;bottom:7px;left:0;display:flex;
+  align-items:center;justify-content:center;writing-mode:vertical-rl;
+  transform:rotate(180deg);text-align:center;font-size:11.5px;font-weight:600;
+  letter-spacing:.01em;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+.rmlane:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+
+.rmtrack{position:relative;flex:1 1 auto;min-width:0;padding:8px 0 4px}
+.rmcols{position:absolute;inset:0;display:flex;pointer-events:none}
+.rmcols i{border-left:1px dashed var(--line-2);min-width:0}
+.rmcols i:first-child{border-left:0}
+
+/* dated lines: markers solid in the marker colour, today dashed and quiet */
+.rmmark{position:absolute;top:0;bottom:0;width:2px;background:var(--rmk);opacity:.9;
+  z-index:3;pointer-events:none}
+.rmnow{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ink);opacity:.4;
+  z-index:3;pointer-events:none}
+.rmfoot{display:flex;border-top:1px solid var(--line-2);background:var(--surface)}
+.rmfoot .rmplot{height:30px}
+.rmfoot .rmmark,.rmfoot .rmnow{bottom:auto;height:9px}
+.rmflab{position:absolute;top:13px;transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--rmk);
+  background:transparent;border:0;padding:0 5px;cursor:pointer}
+.rmflab:hover{text-decoration:underline}
+.rmflab.now{color:var(--muted);cursor:default}
+.rmflab.now:hover{text-decoration:none}
+
+/* bars */
+.rmitem{position:absolute;height:30px;min-width:18px;border-radius:5px;display:flex;
+  align-items:center;justify-content:center;padding:0 10px;cursor:grab;border:0;
+  font:inherit;overflow:hidden;
+  background:var(--rbn);color:var(--rb-on);touch-action:none;z-index:2;
+  box-shadow:0 1px 2px rgba(11,16,32,.14)}
+.rmitem:active{cursor:grabbing}
+.rmitem[data-h="b1"]{background:var(--rb1)}
+.rmitem[data-h="b2"]{background:var(--rb2)}
+.rmitem[data-h="b3"]{background:var(--rb3)}
+.rmitem[data-h="b4"]{background:var(--rb4)}
+.rmitem[data-h="b5"]{background:var(--rb5)}
+.rmitem .t{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.rmitem.cutl{border-top-left-radius:0;border-bottom-left-radius:0}
+.rmitem.cutr{border-top-right-radius:0;border-bottom-right-radius:0}
+.rmitem:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rmitem .gr{position:absolute;top:0;bottom:0;width:min(10px,25%);cursor:ew-resize}
+.rmitem .gr.l{left:0}
+.rmitem .gr.r{right:0}
+.rmitem.drag{opacity:.92;box-shadow:var(--shadow-2);z-index:6}
+
+.rmempty{padding:28px 18px;text-align:center;color:var(--muted);font-size:13.5px}
+.rmempty p{margin:0 0 14px;max-width:46ch;margin-left:auto;margin-right:auto}
+.rmkey{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:11px;
+  font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.rmkey i{width:16px;height:0;border-top:2px dashed currentColor;display:inline-block;
+  vertical-align:3px;margin-right:6px;opacity:.6}
+.rmkey i.sol{border-top:2px solid var(--rmk);opacity:1}
+/* a planned cost carries its figure on the bar. The name outranks it: a
+   figure will not shrink, so on a narrow bar it would squeeze the title out
+   altogether — below the widths here the figure steps aside and the tooltip
+   keeps it. */
+.rmitem{container-type:inline-size}
+.rmitem .t{flex:0 1 auto;min-width:0}
+.rmitem .amt{font-size:11.5px;font-weight:600;opacity:.82;margin-left:7px;
+  font-family:var(--mono);white-space:nowrap;flex:0 0 auto}
+@container (max-width:150px){ .rmitem .amt{display:none} }
+@container (max-width:64px){ .rmitem{padding:0 4px} }
+.rmtot{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--faint)}
+.rmtot b{color:var(--ink-2);font-weight:600}
 .navsel{display:inline-flex;align-items:center;gap:7px}
 .navsellab{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
   color:var(--faint);white-space:nowrap}
@@ -638,7 +746,8 @@ var storageInfo={engine:"connecting…",bytes:null,persisted:null};
 var editing=null, draft={};
 var quickDraft={};
 var now=new Date();
-var view={page:"dash", scope:"month", year:now.getFullYear(), month:now.getMonth(), dwhole:false, person:"all"};
+var view={page:"dash", scope:"month", year:now.getFullYear(), month:now.getMonth(),
+          dwhole:false, person:"all", rmStart:null, rmSpan:12};
 
 function $(s){ return document.querySelector(s); }
 function el(t,c,x){ var e=document.createElement(t); if(c)e.className=c; if(x!=null)e.textContent=x; return e; }
@@ -1473,13 +1582,16 @@ function render(){
   else if(view.page==="month") renderBudget(body);
   else if(view.page==="income") renderIncome(body);
   else if(view.page==="loans") renderLoans(body);
+  else if(view.page==="road") renderRoadmap(body);
   else renderPots(body);
   renderStorage();
-  $("#newBtn").textContent = {dash:"New expense",month:"New expense",income:"New income",loans:"New loan",pots:"New pot"}[view.page]||"New";
+  $("#newBtn").textContent = {dash:"New expense",month:"New expense",income:"New income",loans:"New loan",
+   pots:"New pot",road:"New cost"}[view.page]||"New";
 }
 function renderPageNav(){
   var box=$("#pagenav"); box.textContent="";
-  [["dash","Dashboard"],["month","Budget"],["income","Income"],["pots","Pots"],["loans","Loans"]].forEach(function(p){
+  [["dash","Dashboard"],["month","Budget"],["income","Income"],["pots","Pots"],
+   ["loans","Loans"],["road","Roadmap"]].forEach(function(p){
     var b=el("button",null,p[1]); b.type="button";
     b.setAttribute("aria-pressed",view.page===p[0]?"true":"false");
     b.onclick=function(){ view.page=p[0]; render(); };
@@ -1496,6 +1608,40 @@ function renderPeriodNav(){
   var box=$("#periodnav"); box.textContent="";
   box.hidden=(view.page==="dash");
   if(view.page==="dash") return;
+  if(view.page==="road"){
+    var w0=rmWindow();
+    var opts=[], base=new Date(new Date().getFullYear()-2,0,1);
+    for(var i2=0;i2<84;i2++){
+      var d2=dAddMonths(base,i2);
+      opts.push({v:d2.getFullYear()+"-"+pad(d2.getMonth()+1), t:MON3[d2.getMonth()]+" "+d2.getFullYear()});
+    }
+    var fw=el("label","navsel"); fw.appendChild(el("span","navsellab","From"));
+    var fs=document.createElement("select");
+    fs.className="monsel"; fs.id="rmFrom"; fs.setAttribute("aria-label","First month on the roadmap");
+    opts.forEach(function(o){ var op=document.createElement("option");
+      op.value=o.v; op.textContent=o.t; fs.appendChild(op); });
+    fs.value=w0.start.getFullYear()+"-"+pad(w0.start.getMonth()+1);
+    fs.onchange=function(){ view.rmStart=this.value; render(); };
+    fw.appendChild(fs); box.appendChild(fw);
+
+    var sw=el("label","navsel"); sw.appendChild(el("span","navsellab","For"));
+    var ss=document.createElement("select");
+    ss.className="monsel"; ss.id="rmSpan"; ss.setAttribute("aria-label","How many months the roadmap covers");
+    RSPANS.forEach(function(n2){ var op=document.createElement("option");
+      op.value=String(n2); op.textContent=n2+" months"; ss.appendChild(op); });
+    ss.value=String(w0.span);
+    ss.onchange=function(){ view.rmSpan=parseInt(this.value,10); render(); };
+    sw.appendChild(ss); box.appendChild(sw);
+
+    var tb=el("button","btn btn-sm","Around today");
+    tb.onclick=function(){ view.rmStart=null; render(); };
+    box.appendChild(tb);
+
+    var inv=rmInWindow(w0);
+    box.appendChild(el("span","navnote",
+      inv.length+" planned cost"+(inv.length===1?"":"s")+" in view"));
+    return;
+  }
   if(view.page==="pots"){
     box.appendChild(el("span","navnote","Pots run across every month — the balance is everything paid in"));
     return;
@@ -1957,6 +2103,7 @@ function openEditPot(p){ editing=p.id; draft=clone(p);
   fillModal("Edit pot",true); showModal(); }
 
 $("#newBtn").onclick=function(){
+  if(view.page==="road"){ openBar(null); return; }
   if(view.page==="pots") openNewPot(); else if(view.page==="income") openIncome(null);
   else if(view.page==="loans") openLoan(null); else openNew();
 };
@@ -2128,6 +2275,457 @@ $("#syncNowBtn").onclick=function(){
   records.forEach(pushOne);
   flashStatus("Sync run — "+records.length+" records checked against your account.");
 };
+
+/* ============================ roadmap ============================
+   What you are planning to spend, and when. Lanes down the side as coloured
+   tabs, months across the top, a bar for each planned cost running from the
+   month it starts to the month it ends, and dated markers drawn as lines
+   through every lane. Bars drag to move and their edges drag to resize, both
+   snapping to whole days.
+
+   A bar carries a figure as well as a name, because in a budget "when" is
+   only half the question. The toolbar totals whatever the window holds, and
+   each lane totals its own, so the chart answers how much as well as when.
+
+   Colour is decoration, not encoding: every lane is named down its tab and
+   every bar carries its own title, and no legend maps a hue to anything.
+   Five hues and a grey — a roadmap can set any two bars side by side, and
+   only these clear the colour-blindness floors in both themes. */
+var RHUES=[{id:"b1",label:"Blue"},{id:"b2",label:"Orange"},{id:"b3",label:"Green"},
+           {id:"b4",label:"Purple"},{id:"b5",label:"Magenta"},{id:"n",label:"Grey"}];
+var RCYCLE=5;   /* the chromatic hues, cycled so no two neighbouring lanes match */
+var RSPANS=[6,12,18,24,36];
+var RBARH=30, RBARGAP=6;
+var HUE_BY_LABEL={}, LABEL_BY_HUE={};
+RHUES.forEach(function(h){ HUE_BY_LABEL[h.label]=h.id; LABEL_BY_HUE[h.id]=h.label; });
+var HUE_OPTIONS=RHUES.map(function(h){ return h.label; });
+var BAR_HUE_OPTIONS=["Lane colour"].concat(HUE_OPTIONS);
+
+function lanes(){
+  return rows.filter(function(r){ return r.kind==="rlane"; })
+    .sort(function(a,b){ return (a.order||0)-(b.order||0) || (a.name||"").localeCompare(b.name||""); });
+}
+function barsIn(laneId){
+  return rows.filter(function(r){ return r.kind==="rbar" && r.laneId===laneId; })
+    .sort(function(a,b){ return (a.start||"").localeCompare(b.start||"") ||
+                                (a.title||"").localeCompare(b.title||""); });
+}
+function allBars(){ return rows.filter(function(r){ return r.kind==="rbar"; }); }
+function markers(){
+  return rows.filter(function(r){ return r.kind==="rmark"; })
+    .sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); });
+}
+function laneById(id){ return lanes().find(function(L){ return L.id===id; }); }
+function barHue(b,L){
+  if(b.hue && b.hue!=="lane") return b.hue;
+  return (L && L.hue) || "b1";
+}
+
+/* ---- dates ---- */
+function dParse(s){
+  if(!s) return null;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if(!m) return null;
+  return new Date(+m[1],+m[2]-1,+m[3]);
+}
+function dAddDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function dAddMonths(d,n){ var x=new Date(d.getTime()); x.setMonth(x.getMonth()+n); return x; }
+function dayDiff(a,b){ return Math.round((b-a)/86400000); }
+function isoOf(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+
+/* the window the chart covers: whole months, so the column edges land on
+   month boundaries and the header lines up with the grid */
+function rmWindow(){
+  var s=view.rmStart ? dParse(view.rmStart+"-01") : null;
+  if(!s){ var n=new Date(); s=new Date(n.getFullYear(), n.getMonth()-1, 1); }
+  var span=view.rmSpan||12;
+  return {start:s, end:dAddMonths(s,span), span:span, days:dayDiff(s,dAddMonths(s,span))};
+}
+function rmPct(w,d){ return dayDiff(w.start,d)/w.days*100; }
+
+/* where a bar sits in the window, or null if it falls outside it */
+function rmGeom(b,w){
+  var s=dParse(b.start), e=dParse(b.end);
+  if(!s||!e) return null;
+  if(e<s){ var t=s; s=e; e=t; }
+  if(e<w.start || s>=w.end) return null;
+  var l=rmPct(w,s), r=rmPct(w,dAddDays(e,1));
+  return {b:b, cutl:l<0, cutr:r>100, l:Math.max(0,l), r:Math.min(100,r)};
+}
+/* stack overlapping bars onto sub-rows, first fit by start date, so a lane
+   is as tall as it needs to be and no bar hides behind another */
+function rmPack(bs,w){
+  var out=[], used=[];
+  bs.forEach(function(b){
+    var g=rmGeom(b,w); if(!g) return;
+    var i=0;
+    for(;i<used.length;i++){ if(g.l >= used[i]+0.9) break; }
+    used[i]=g.r; g.row=i; out.push(g);
+  });
+  return {items:out, depth:Math.max(1,used.length)};
+}
+/* what the window holds: a bar counts if any part of its run falls inside */
+function rmInWindow(w,bs){
+  return (bs||allBars()).filter(function(b){ return !!rmGeom(b,w); });
+}
+function rmSum(bs){ return bs.reduce(function(s,b){ return s+num(b.amount); },0); }
+
+/* ---- the page ---- */
+function renderRoadmap(body){
+  var w=rmWindow(), ls=lanes();
+
+  var bar=el("div","rmbar");
+  var addL=el("button","btn btn-sm","Add lane");
+  addL.onclick=function(){ openLane(null); };
+  bar.appendChild(addL);
+  var addB=el("button","btn btn-primary btn-sm","Add cost");
+  addB.onclick=function(){ openBar(null); };
+  bar.appendChild(addB);
+  var addM=el("button","btn btn-sm","Add marker");
+  addM.onclick=function(){ openMark(null); };
+  bar.appendChild(addM);
+  bar.appendChild(el("span","grow"));
+  if(!ls.length){
+    var seed=el("button","btn btn-sm","Start with Debts and Savings");
+    seed.onclick=seedLanes;
+    bar.appendChild(seed);
+  }
+  body.appendChild(bar);
+
+  if(!ls.length){
+    var e0=el("div","rmempty");
+    e0.appendChild(el("p",null,"No lanes yet. A lane is a band down the roadmap — a kind of spending you want to see coming — and the bars inside it are what you are planning and what each costs."));
+    var b0=el("button","btn btn-primary","Add the first lane");
+    b0.onclick=function(){ openLane(null); };
+    e0.appendChild(b0);
+    body.appendChild(e0);
+    return;
+  }
+
+  var wrap=el("div","rmwrap"), grid=el("div","rmgrid");
+
+  /* months, each column weighted by its own length */
+  var months=[], cur=new Date(w.start.getTime());
+  for(var i=0;i<w.span;i++){
+    var nx=dAddMonths(cur,1);
+    months.push({d:new Date(cur.getTime()), days:dayDiff(cur,nx)});
+    cur=nx;
+  }
+
+  var head=el("div","rmhead");
+  head.appendChild(el("div","rmside"));
+  var hplot=el("div","rmplot"), cal=el("div","rmcal"), lastY=null;
+  months.forEach(function(m){
+    var c=el("div");
+    c.style.flex="0 0 "+(m.days/w.days*100)+"%";
+    if(m.d.getFullYear()!==lastY){
+      lastY=m.d.getFullYear();
+      c.appendChild(el("b",null,String(lastY)));
+    }
+    c.appendChild(document.createTextNode(MON3[m.d.getMonth()]));
+    cal.appendChild(c);
+  });
+  hplot.appendChild(cal);
+  head.appendChild(hplot);
+  grid.appendChild(head);
+
+  var mks=markers().filter(function(k){
+    var d=dParse(k.date); return d && d>=w.start && d<w.end;
+  });
+  var today=new Date(); today.setHours(0,0,0,0);
+  var showNow=today>=w.start && today<w.end;
+
+  /* ---- a row per lane ---- */
+  ls.forEach(function(L){
+    var row=el("div","rmrow");
+    var tab=el("button","rmlane");
+    tab.type="button";
+    tab.dataset.h=L.hue||"b1";
+    tab.appendChild(el("span",null,L.name||"Untitled lane"));
+    var inLane=rmInWindow(w,barsIn(L.id));
+    tab.title=(L.name||"Untitled lane")+
+      (inLane.length?" — "+money(rmSum(inLane))+" in view":"")+" · click to edit";
+    tab.setAttribute("aria-label","Lane "+(L.name||"Untitled")+". Opens for editing.");
+    tab.onclick=function(){ openLane(L); };
+    row.appendChild(tab);
+
+    var track=el("div","rmtrack");
+    var cols=el("div","rmcols");
+    months.forEach(function(m){
+      var c=el("i");
+      c.style.flex="0 0 "+(m.days/w.days*100)+"%";
+      cols.appendChild(c);
+    });
+    track.appendChild(cols);
+
+    mks.forEach(function(k){
+      var mk=el("div","rmmark");
+      mk.style.left="calc("+rmPct(w,dParse(k.date))+"% - 1px)";
+      track.appendChild(mk);
+    });
+    if(showNow){
+      var nw=el("div","rmnow");
+      nw.style.left="calc("+rmPct(w,today)+"% - 1px)";
+      track.appendChild(nw);
+    }
+
+    /* tall enough for the bars, and for the name down the tab. A one-word
+       name has nowhere to wrap, so the lane is sized for the whole name in
+       one column — capped, past which a long one wraps instead. */
+    var packed=rmPack(barsIn(L.id),w);
+    var nameH=Math.min(132,Math.round((L.name||"").length*6.7)+16);
+    track.style.height=Math.max(packed.depth*RBARH+(packed.depth-1)*RBARGAP+12,
+                                Math.max(44,nameH))+"px";
+    packed.items.forEach(function(g){ track.appendChild(rmItem(g,L,w)); });
+    row.appendChild(track);
+    grid.appendChild(row);
+  });
+
+  /* ---- marker names along the foot, under their lines ---- */
+  if(mks.length || showNow){
+    var foot=el("div","rmfoot");
+    foot.appendChild(el("div","rmside"));
+    var fplot=el("div","rmplot");
+    mks.forEach(function(k){
+      var fm=el("div","rmmark");
+      fm.style.left="calc("+rmPct(w,dParse(k.date))+"% - 1px)";
+      fplot.appendChild(fm);
+    });
+    if(showNow){
+      var fnl=el("div","rmnow");
+      fnl.style.left="calc("+rmPct(w,today)+"% - 1px)";
+      fplot.appendChild(fnl);
+      var fn=el("span","rmflab now","Today");
+      fn.style.left=rmPct(w,today)+"%";
+      fplot.appendChild(fn);
+    }
+    mks.forEach(function(k){
+      var f=el("button","rmflab",k.label||"Marker");
+      f.type="button";
+      f.style.left=rmPct(w,dParse(k.date))+"%";
+      f.title=(k.label||"Marker")+" — "+k.date;
+      f.onclick=function(){ openMark(k); };
+      fplot.appendChild(f);
+    });
+    foot.appendChild(fplot);
+    grid.appendChild(foot);
+  }
+
+  wrap.appendChild(grid);
+  body.appendChild(wrap);
+
+  /* what the window adds up to, lane by lane */
+  var inView=rmInWindow(w);
+  if(inView.length){
+    var tot=el("div","rmtot");
+    var t0=el("span");
+    t0.appendChild(document.createTextNode("in view "));
+    t0.appendChild(el("b",null,money(rmSum(inView))));
+    tot.appendChild(t0);
+    ls.forEach(function(L){
+      var mine=rmInWindow(w,barsIn(L.id));
+      if(!mine.length) return;
+      var s=el("span");
+      s.appendChild(document.createTextNode((L.name||"Untitled")+" "));
+      s.appendChild(el("b",null,money(rmSum(mine))));
+      tot.appendChild(s);
+    });
+    tot.style.display="flex"; tot.style.gap="16px"; tot.style.flexWrap="wrap";
+    tot.style.marginTop="11px";
+    body.appendChild(tot);
+  }
+
+  var key=el("div","rmkey");
+  if(mks.length){
+    var k1=el("span"); k1.appendChild(el("i","sol"));
+    k1.appendChild(document.createTextNode("marker")); key.appendChild(k1);
+  }
+  if(showNow){
+    var k2=el("span"); k2.appendChild(el("i"));
+    k2.appendChild(document.createTextNode("today")); key.appendChild(k2);
+  }
+  key.appendChild(el("span",null,"Drag a bar along to move it, or pull either end to change its dates. Click a bar, or a lane tab, to edit."));
+  body.appendChild(key);
+}
+
+/* one bar, clipped to the window with a flat edge where it runs past */
+function rmItem(g,L,w){
+  var b=g.b;
+  var it=el("button","rmitem"+(g.cutl?" cutl":"")+(g.cutr?" cutr":""));
+  it.type="button";
+  it.dataset.h=barHue(b,L);
+  it.dataset.id=b.id;
+  it.style.left=g.l+"%";
+  it.style.width=Math.max(0.6,g.r-g.l)+"%";
+  it.style.top=(6+g.row*(RBARH+RBARGAP))+"px";
+  it.appendChild(el("span","t",b.title||"Untitled"));
+  if(num(b.amount)) it.appendChild(el("span","amt",money(num(b.amount))));
+  it.title=(b.title||"Untitled")+(num(b.amount)?" · "+money2(num(b.amount)):"")+
+           " — "+b.start+" to "+b.end+(b.note?" · "+b.note:"");
+  it.setAttribute("aria-label",(b.title||"Untitled")+
+    (num(b.amount)?", "+money(num(b.amount)):"")+", "+b.start+" to "+b.end+". Opens for editing.");
+  var OPEN=function(){ openBar(b); };
+  var gl=el("span","gr l"), gr=el("span","gr r");
+  it.appendChild(gl); it.appendChild(gr);
+  /* the pointerdown handler calls preventDefault to own the drag, and that
+     suppresses the click the browser would otherwise synthesise — so a tap
+     is recognised when the drag ends having gone nowhere. The click handler
+     stays for the keyboard, where no pointer event is involved. */
+  it.onclick=function(){ if(!rmDragMoved) openBar(b); };
+  gl.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,b,it,w,"l",OPEN); });
+  gr.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,b,it,w,"r",OPEN); });
+  it.addEventListener("pointerdown",function(ev){
+    if(ev.target===gl||ev.target===gr) return;
+    rmStartDrag(ev,b,it,w,"move",OPEN);
+  });
+  return it;
+}
+
+/* ---- dragging: move the whole bar, or either end ---- */
+var rmDrag=null, rmDragMoved=false;
+function rmStartDrag(ev,b,it,w,mode,tap){
+  if(rmDrag || ev.button>0) return;
+  ev.preventDefault(); ev.stopPropagation();
+  rmDrag={b:b, it:it, w:w, mode:mode, days:0, tap:tap||null,
+          box:it.parentNode.getBoundingClientRect(),
+          x0:ev.clientX, s0:dParse(b.start), e0:dParse(b.end),
+          l0:parseFloat(it.style.left), w0:parseFloat(it.style.width)};
+  rmDragMoved=false;
+  it.classList.add("drag");
+  try{ ev.target.setPointerCapture(ev.pointerId); }catch(err){}
+  window.addEventListener("pointermove",rmOnDrag);
+  window.addEventListener("pointerup",rmEndDrag);
+  window.addEventListener("pointercancel",rmEndDrag);
+}
+function rmOnDrag(ev){
+  if(!rmDrag) return;
+  var d=rmDrag, dx=ev.clientX-d.x0;
+  if(!rmDragMoved && Math.abs(dx)<6) return;
+  rmDragMoved=true;
+  /* a day is the unit: work in days, not pixels, so the drop is exact */
+  var days=Math.round(dx/(d.box.width/d.w.days));
+  if(d.mode==="move"){
+    d.it.style.left=(d.l0+days/d.w.days*100)+"%";
+  } else if(d.mode==="l"){
+    var nw=d.w0-days/d.w.days*100;
+    if(nw<0.4) return;
+    d.it.style.left=(d.l0+days/d.w.days*100)+"%"; d.it.style.width=nw+"%";
+  } else {
+    var nw2=d.w0+days/d.w.days*100;
+    if(nw2<0.4) return;
+    d.it.style.width=nw2+"%";
+  }
+  d.days=days;
+}
+function rmEndDrag(){
+  if(!rmDrag) return;
+  var d=rmDrag; rmDrag=null;
+  window.removeEventListener("pointermove",rmOnDrag);
+  window.removeEventListener("pointerup",rmEndDrag);
+  window.removeEventListener("pointercancel",rmEndDrag);
+  d.it.classList.remove("drag");
+  if(!rmDragMoved || !d.days){
+    if(!rmDragMoved && d.tap){ d.tap(); return; }
+    render(); return;
+  }
+  var c=clone(d.b);
+  if(d.mode==="move"){
+    c.start=isoOf(dAddDays(d.s0,d.days));
+    c.end=isoOf(dAddDays(d.e0,d.days));
+  } else if(d.mode==="l"){
+    var ns=dAddDays(d.s0,d.days);
+    c.start=isoOf(ns>d.e0 ? d.e0 : ns);
+  } else {
+    var ne=dAddDays(d.e0,d.days);
+    c.end=isoOf(ne<d.s0 ? d.s0 : ne);
+  }
+  save(c);
+  /* a click fires after the pointer is released; swallow that one */
+  setTimeout(function(){ rmDragMoved=false; },0);
+}
+
+/* the two bands most household plans fall into, as a starting point */
+function seedLanes(){
+  [["Debts","b2"],["Savings","b3"]].forEach(function(p,i){
+    if(lanes().some(function(L){ return (L.name||"").toLowerCase()===p[0].toLowerCase(); })) return;
+    save({id:uid(),kind:"rlane",name:p[0],hue:p[1],order:lanes().length+i,
+          createdAt:nowIso(),schema:SCHEMA});
+  });
+}
+
+/* ---- editors, built from the console's own form helper ---- */
+function openLane(L){
+  openForm(L?"Edit lane":"New lane",[
+    {k:"name",label:"Lane",ph:"Home improvements",
+     hint:"A band down the roadmap — a kind of spending you want to see coming."},
+    {k:"hue",label:"Colour",type:"select",options:HUE_OPTIONS,
+     hint:"The lane's bars take this colour unless one is set on its own."}],
+    L?{name:L.name,hue:LABEL_BY_HUE[L.hue||"b1"]}
+     :{hue:LABEL_BY_HUE[RHUES[lanes().length%RCYCLE].id]},
+    function(v){
+      if(!v.name) return false;
+      var r=L?clone(L):{id:uid(),kind:"rlane",order:lanes().length+1,
+                        createdAt:nowIso(),schema:SCHEMA};
+      r.name=v.name; r.hue=HUE_BY_LABEL[v.hue]||"b1";
+      save(r);
+    },
+    L?function(){
+      var n=barsIn(L.id).length;
+      if(n && !window.confirm("Remove the lane “"+(L.name||"this lane")+"” and its "+
+         n+" bar"+(n===1?"":"s")+"?")) return;
+      barsIn(L.id).forEach(function(b){ remove(b.id); });
+      remove(L.id);
+    }:null);
+}
+function openBar(b){
+  var ls=lanes();
+  if(!ls.length){ flashStatus("Add a lane first — a cost has to sit in one."); return; }
+  var names=ls.map(function(L){ return L.name||"Untitled lane"; });
+  var w=rmWindow();
+  var d0=isoOf(w.start), d1=isoOf(dAddDays(dAddMonths(w.start,1),-1));
+  var cur=b?laneById(b.laneId):null;
+  openForm(b?"Edit cost":"New cost",[
+    {k:"title",label:"What",ph:"New kitchen"},
+    {k:"lane",label:"Lane",type:"select",options:names},
+    {k:"amount",label:"Cost",type:"number",ph:"6500",
+     hint:"What you expect it to come to. Totalled across whatever the window holds."},
+    {k:"start",label:"Starts",type:"date"},
+    {k:"end",label:"Ends",type:"date"},
+    {k:"hue",label:"Colour",type:"select",options:BAR_HUE_OPTIONS},
+    {k:"note",label:"Note",ph:"Optional"}],
+    b?{title:b.title,lane:(cur&&cur.name)||names[0],amount:b.amount||"",
+       start:b.start,end:b.end,
+       hue:(b.hue&&b.hue!=="lane")?LABEL_BY_HUE[b.hue]:"Lane colour",note:b.note||""}
+     :{lane:names[0],start:d0,end:d1,hue:"Lane colour"},
+    function(v){
+      if(!v.title) return false;
+      if(!v.start||!v.end) return false;
+      var r=b?clone(b):{id:uid(),kind:"rbar",createdAt:nowIso(),schema:SCHEMA};
+      r.title=v.title;
+      r.laneId=(ls[names.indexOf(v.lane)]||ls[0]).id;
+      r.amount=num(v.amount);
+      r.start=v.start; r.end=v.end;
+      if(r.end<r.start){ var t=r.start; r.start=r.end; r.end=t; }
+      r.hue=(v.hue==="Lane colour")?"lane":(HUE_BY_LABEL[v.hue]||"lane");
+      r.note=v.note;
+      save(r);
+    },
+    b?function(){ remove(b.id); }:null);
+}
+function openMark(k){
+  openForm(k?"Edit marker":"New marker",[
+    {k:"label",label:"Label",ph:"Mortgage renewal"},
+    {k:"date",label:"Date",type:"date",
+     hint:"Drawn as a dated line through every lane, named along the foot."}],
+    k?{label:k.label,date:k.date}:{date:ymd(new Date())},
+    function(v){
+      if(!v.date) return false;
+      var r=k?clone(k):{id:uid(),kind:"rmark",createdAt:nowIso(),schema:SCHEMA};
+      r.label=v.label; r.date=v.date;
+      save(r);
+    },
+    k?function(){ remove(k.id); }:null);
+}
 
 window.__bc={
   data:function(){ return payload(); },
