@@ -406,7 +406,7 @@ select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;bord
 .rmlane span{position:absolute;top:7px;right:0;bottom:7px;left:0;display:flex;
   align-items:center;justify-content:center;writing-mode:vertical-rl;
   transform:rotate(180deg);text-align:center;font-size:11.5px;font-weight:600;
-  letter-spacing:.01em;line-height:1.3;overflow:hidden}
+  letter-spacing:.01em;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
 .rmlane:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 
 .rmtrack{position:relative;flex:1 1 auto;min-width:0;padding:8px 0 4px}
@@ -2900,10 +2900,12 @@ function renderRoadmap(body){
       track.appendChild(nw);
     }
 
-    /* tall enough for the bars, and for the name down the tab: two columns of
-       vertical text, capped so one long name cannot run the lane off the page */
+    /* tall enough for the bars, and for the name down the tab. A one-word
+       name has nowhere to wrap, so the lane is sized for the whole name in
+       one column — capped, past which a long one wraps instead of running
+       the lane off the page. */
     var packed=rmPack(barsIn(L.id),w);
-    var nameH=Math.min(112,Math.ceil((L.name||"").length*6.3/2)+18);
+    var nameH=Math.min(132,Math.round((L.name||"").length*6.7)+16);
     track.style.height=Math.max(packed.depth*RBARH+(packed.depth-1)*RBARGAP+12,
                                 Math.max(44,nameH))+"px";
     packed.items.forEach(function(g){
@@ -2979,23 +2981,27 @@ function rmItem(g,L,w){
   it.setAttribute("aria-label",(b.title||"Untitled")+", "+b.start+" to "+b.end+". Opens for editing.");
   var gl=el("span","gr l"), gr=el("span","gr r");
   it.appendChild(gl); it.appendChild(gr);
+  /* the pointerdown handler calls preventDefault to own the drag, and that
+     suppresses the click the browser would otherwise synthesise — so a tap
+     is recognised when the drag ends having gone nowhere. The click handler
+     stays for the keyboard, where no pointer event is involved. */
   it.onclick=function(){ if(!rmDragMoved) openBar(b); };
   gl.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,b,it,w,"l"); });
   gr.addEventListener("pointerdown",function(ev){ rmStartDrag(ev,b,it,w,"r"); });
   it.addEventListener("pointerdown",function(ev){
     if(ev.target===gl||ev.target===gr) return;
-    rmStartDrag(ev,b,it,w,"move");
+    rmStartDrag(ev,b,it,w,"move",function(){ openBar(b); });
   });
   return it;
 }
 
 /* ---- dragging: move the whole bar, or either end ---- */
 var rmDrag=null, rmDragMoved=false;
-function rmStartDrag(ev,b,it,w,mode){
+function rmStartDrag(ev,b,it,w,mode,tap){
   if(rmDrag || ev.button>0) return;
   ev.preventDefault(); ev.stopPropagation();
   var box=it.parentNode.getBoundingClientRect();
-  rmDrag={b:b, it:it, w:w, mode:mode, box:box, days:0,
+  rmDrag={b:b, it:it, w:w, mode:mode, box:box, days:0, tap:tap||null,
           x0:ev.clientX, s0:dParse(b.start), e0:dParse(b.end),
           l0:parseFloat(it.style.left), w0:parseFloat(it.style.width)};
   rmDragMoved=false;
@@ -3032,7 +3038,10 @@ function rmEndDrag(){
   window.removeEventListener("pointerup",rmEndDrag);
   window.removeEventListener("pointercancel",rmEndDrag);
   d.it.classList.remove("drag");
-  if(!rmDragMoved || !d.days){ render(); return; }
+  if(!rmDragMoved || !d.days){
+    if(!rmDragMoved && d.tap){ d.tap(); return; }
+    render(); return;
+  }
   var c=clone(d.b);
   if(d.mode==="move"){
     c.start=isoOf(dAddDays(d.s0,d.days));
